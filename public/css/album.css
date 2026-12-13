@@ -1,7 +1,7 @@
 .album-page {
-  --album-accent: #bb644c;
-  background: #f8f6f2;
-  color: #242927;
+  --album-accent: #1d4ed8;
+  background: #f5f8ff;
+  color: #172b4d;
 }
 
 .album-page .album-content {
@@ -18,7 +18,7 @@
   padding: clamp(2rem, 5vw, 4.5rem);
   border: 0;
   border-radius: 24px;
-  background: #384841;
+  background: #153969;
   color: #fff;
   box-shadow: 0 18px 48px rgba(34, 41, 36, .12);
 }
@@ -28,8 +28,8 @@
   position: absolute;
   z-index: -1;
   inset: 0;
-  background: linear-gradient(90deg, rgba(28, 38, 34, .94), rgba(33, 42, 37, .7) 55%, rgba(33, 42, 37, .3)),
-    linear-gradient(0deg, rgba(25, 30, 27, .45), transparent 70%);
+  background: linear-gradient(90deg, rgba(12, 35, 69, .94), rgba(19, 53, 95, .7) 55%, rgba(19, 53, 95, .3)),
+    linear-gradient(0deg, rgba(10, 28, 54, .45), transparent 70%);
 }
 
 .gallery-cover {
@@ -58,14 +58,14 @@
   display: flex;
   align-items: center;
   gap: .6rem;
-  color: #ead2bc;
+  color: #bfdbfe;
   margin-bottom: 1.1rem;
 }
 
 .gallery-eyebrow span {
   width: 26px;
   height: 1px;
-  background: #e5bda3;
+  background: #93c5fd;
 }
 
 .album-page .gallery-header h1 {
@@ -112,7 +112,7 @@
 
 .album-page .gallery-actions .btn:hover {
   background: #fff;
-  color: #283a32;
+  color: #1e40af;
 }
 
 .collection-heading {
@@ -120,7 +120,7 @@
 }
 
 .section-eyebrow {
-  color: #a45d49;
+  color: #1d4ed8;
   margin-bottom: .35rem;
 }
 
@@ -140,7 +140,7 @@
 }
 
 .collection-heading p:last-child {
-  color: #747a72;
+  color: #64748b;
   font-size: .9rem;
   margin-top: .5rem;
 }
@@ -148,23 +148,23 @@
 .album-page .gallery-toolbar-wrapper {
   padding: .75rem;
   background: #fff;
-  border: 1px solid #eae8e2;
+  border: 1px solid #dce7f5;
   border-radius: 15px;
   box-shadow: 0 4px 20px rgba(36, 41, 39, .03);
 }
 
 .album-page .gallery-segmented-controls {
-  background: #f5f4f0;
+  background: #eff6ff;
   border: 0;
   box-shadow: none;
 }
 
 .album-page .segmented-btn {
-  color: #6b716b;
+  color: #52657e;
 }
 
 .album-page .segmented-btn.active {
-  color: #9c4c39;
+  color: #1d4ed8;
 }
 
 .album-page .gallery-action-group .btn,
@@ -174,8 +174,8 @@
 
 .album-page #selectModeBtn.btn-primary,
 .album-page .selection-bar .btn-primary {
-  background: #a4523f;
-  border-color: #a4523f;
+  background: #1d4ed8;
+  border-color: #1d4ed8;
 }
 
 .selection-details {
@@ -205,7 +205,7 @@
 .album-page .photo-card {
   border: 0;
   border-radius: 14px;
-  background: #e8e6e0;
+  background: #e7eef9;
   box-shadow: none;
 }
 
@@ -215,11 +215,11 @@
 }
 
 .album-page .photo-card.selected {
-  box-shadow: 0 0 0 3px #a4523f;
+  box-shadow: 0 0 0 3px #1d4ed8;
 }
 
 .album-page .photo-card.selected .photo-check {
-  background: #a4523f;
+  background: #1d4ed8;
 }
 
 .album-page .photo-overlay {
@@ -237,18 +237,18 @@
 }
 
 .album-page :focus-visible {
-  outline: 3px solid #d88a6e;
+  outline: 3px solid #60a5fa;
   outline-offset: 3px;
 }
 
 .album-page .slide-main-stage {
-  background: #27302b;
+  background: #142a48;
   border: 0;
   box-shadow: none;
 }
 
 .album-page .filmstrip-item.active {
-  border-color: #a4523f;
+  border-color: #1d4ed8;
   box-shadow: none;
 }
 
@@ -275,7 +275,7 @@
 }
 
 .lightbox-meta span {
-  color: #d3b6a5;
+  color: #bfdbfe;
   white-space: nowrap;
 }
 
@@ -297,7 +297,7 @@
   }
 
   .album-page .gallery-header::after {
-    background: linear-gradient(0deg, rgba(28, 38, 34, .95), rgba(28, 38, 34, .68));
+    background: linear-gradient(0deg, rgba(12, 35, 69, .95), rgba(12, 35, 69, .68));
   }
 
   .collection-heading {

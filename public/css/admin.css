@@ -68,7 +68,7 @@
 }
 
 .pagination button:hover {
-  background: rgba(229, 62, 62, 0.1);
+  background: rgba(29, 78, 216, 0.1);
   border-color: var(--primary);
   color: var(--text);
 }
@@ -227,7 +227,7 @@
 
 .preset-btn.active {
   border-color: var(--primary);
-  background: rgba(229, 62, 62, 0.1);
+  background: rgba(29, 78, 216, 0.1);
   color: var(--primary);
 }
 
@@ -278,7 +278,7 @@
 .otp-inputs input:focus {
   outline: none;
   border-color: var(--primary);
-  box-shadow: 0 0 0 3px rgba(229, 62, 62, 0.15);
+  box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.15);
 }
 
 .success-icon {
@@ -417,7 +417,7 @@
 .panel-search input:focus {
   outline: none;
   border-color: var(--primary);
-  box-shadow: 0 0 0 3px rgba(229, 62, 62, 0.1);
+  box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.1);
 }
 
 .panel-search input::placeholder {
@@ -458,7 +458,7 @@
 }
 
 .user-item.active {
-  background: rgba(229, 62, 62, 0.08);
+  background: rgba(29, 78, 216, 0.08);
   border-left-color: var(--primary);
 }
 
@@ -587,7 +587,7 @@
 .album-search input:focus {
   outline: none;
   border-color: var(--primary);
-  box-shadow: 0 0 0 3px rgba(229, 62, 62, 0.1);
+  box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.1);
 }
 
 .album-search input::placeholder {
@@ -635,7 +635,7 @@
 .admin-page .album-card:hover {
   box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
   transform: translateY(-2px);
-  border-color: rgba(229, 62, 62, 0.3);
+  border-color: rgba(29, 78, 216, 0.3);
 }
 
 .album-card-icon {
@@ -679,8 +679,8 @@
   align-items: center;
   gap: 5px;
   padding: 5px 12px;
-  background: rgba(229, 62, 62, 0.08);
-  border: 1px solid rgba(229, 62, 62, 0.15);
+  background: rgba(29, 78, 216, 0.08);
+  border: 1px solid rgba(29, 78, 216, 0.15);
   border-radius: 6px;
   font-size: 0.78rem;
   color: var(--primary);
@@ -691,7 +691,7 @@
 }
 
 .album-card-link:hover {
-  background: rgba(229, 62, 62, 0.15);
+  background: rgba(29, 78, 216, 0.15);
   border-color: var(--primary);
   text-decoration: none;
 }

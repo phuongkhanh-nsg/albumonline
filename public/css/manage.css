@@ -1,6 +1,6 @@
 .manage-page {
-  background: #f8f6f2;
-  color: #242927;
+  background: #f5f8ff;
+  color: #172b4d;
 }
 
 .manage-content {
@@ -16,8 +16,8 @@
   gap: 2rem;
   padding: clamp(2.2rem, 5vw, 4.5rem);
   border-radius: 22px;
-  background: radial-gradient(ellipse at 85% 0%, #687469 0, transparent 48%),
-    linear-gradient(115deg, #26352e, #435247);
+  background: radial-gradient(ellipse at 85% 0%, #3672ba 0, transparent 48%),
+    linear-gradient(115deg, #102d56, #1d4e89);
   color: #fff;
 }
 
@@ -38,7 +38,7 @@
   align-items: center;
   gap: .7rem;
   margin-bottom: 1.15rem;
-  color: #e6c6b3;
+  color: #bfdbfe;
 }
 
 .studio-eyebrow span {
@@ -60,7 +60,7 @@
 }
 
 .studio-header h1 span {
-  color: #d99a80;
+  color: #93c5fd;
 }
 
 .studio-intro {
@@ -72,12 +72,12 @@
 .manage-page .studio-create {
   flex-shrink: 0;
   background: #fff;
-  color: #283a32;
+  color: #1e40af;
 }
 
 .manage-page .studio-create:hover {
-  background: #f1e7de;
-  color: #283a32;
+  background: #eff6ff;
+  color: #1e40af;
 }
 
 .studio-library {
@@ -94,7 +94,7 @@
 
 .studio-label,
 .album-card-kicker {
-  color: #a45d49;
+  color: #1d4ed8;
 }
 
 .library-heading h2 {
@@ -152,7 +152,7 @@
 }
 
 .studio-search:focus-within {
-  outline: 2px solid #d88a6e;
+  outline: 2px solid #60a5fa;
   outline-offset: 2px;
   border-radius: 8px;
 }
@@ -173,7 +173,7 @@
   padding: .5rem .65rem;
   border: 1px solid #e9e8e2;
   border-radius: 8px;
-  background: #f8f8f5;
+  background: #f5f8ff;
   color: #424a43;
   font: inherit;
 }
@@ -204,7 +204,7 @@
   display: block;
   aspect-ratio: 4 / 3;
   overflow: hidden;
-  background: #e8e7e1;
+  background: #e7eef9;
 }
 
 .album-card-cover img {
@@ -227,8 +227,8 @@
   justify-content: center;
   flex-direction: column;
   gap: .5rem;
-  background: linear-gradient(145deg, #e8ebe4, #d5dad1);
-  color: #667369;
+  background: linear-gradient(145deg, #eaf2ff, #d5e5fa);
+  color: #526d91;
   font-size: .8rem;
 }
 
@@ -248,7 +248,7 @@
   align-items: center;
   justify-content: center;
   color: #fff;
-  background: rgba(29, 38, 32, .78);
+  background: rgba(15, 42, 75, .78);
   backdrop-filter: blur(6px);
 }
 
@@ -306,8 +306,8 @@
   display: inline-flex;
   padding: .45rem;
   border-radius: 8px;
-  background: #f5f2eb;
-  color: #876e55;
+  background: #eff6ff;
+  color: #315a91;
 }
 
 .manage-page .album-card-meta {
@@ -358,13 +358,13 @@
 
 .manage-page .album-card-actions .btn-view {
   color: #fff;
-  border-color: #435b4c;
-  background: #435b4c;
+  border-color: #1d4ed8;
+  background: #1d4ed8;
 }
 
 .manage-page .album-card-actions .btn-view:hover {
   color: #fff;
-  background: #30483a;
+  background: #1e40af;
 }
 
 .studio-no-results {

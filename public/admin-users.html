@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="/css/admin.css">
   <link rel="icon" href="/css/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/css/ui.css">
+  <link rel="stylesheet" href="/css/admin-albums.css">
 </head>
 <body>
   <nav class="navbar">
@@ -80,8 +81,18 @@
               </div>
               <div class="album-search">
                 <span class="sicon"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#search"></use></svg></span>
-                <input type="text" id="albumSearch" placeholder="Tìm album..." oninput="filterAlbumList()">
+                <input type="search" id="albumSearch" aria-label="Tìm album của thành viên" placeholder="Tìm album..." oninput="filterAlbumList()">
               </div>
+            </div>
+          </div>
+          <div class="album-display-bar" id="albumViewBar" style="display:none">
+            <div>
+              <p class="album-section-label">BỘ SƯU TẬP</p>
+              <h3>Album ảnh <span id="adminAlbumCount" aria-live="polite"></span></h3>
+            </div>
+            <div class="album-display-controls" role="group" aria-label="Kiểu hiển thị album">
+              <button type="button" id="albumViewGrid" class="active" aria-pressed="true" onclick="setAlbumView('grid')"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#grid"></use></svg> Lưới</button>
+              <button type="button" id="albumViewList" aria-pressed="false" onclick="setAlbumView('list')"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#list"></use></svg> Danh sách</button>
             </div>
           </div>
           <div id="albumContent">
@@ -206,12 +217,12 @@
     let albumCurrentPage = 1;
     const ALBUMS_PER_PAGE = 30;
     let currentAlbumList = [];
+    let albumView = 'grid';
     let albumToDelete = null;
 
     const avatarColors = [
-      '#e53e3e','#dd6b20','#d69e2e','#38a169',
-      '#319795','#3182ce','#5a67d8','#805ad5',
-      '#d53f8c','#c05621'
+      '#1d4ed8','#1e40af','#2563eb','#1e3a8a',
+      '#075985','#0369a1','#1d4f91','#284c7a'
     ];
 
     function getAvatarColor(name) {
@@ -339,6 +350,7 @@
       // Update album panel header
       const header = document.getElementById('albumPanelHeader');
       header.style.display = 'flex';
+      document.getElementById('albumViewBar').style.display = 'flex';
       document.getElementById('selectedUserName').textContent = user.display_name || user.username;
 
       const roleEl = document.getElementById('selectedUserRole');
@@ -374,6 +386,7 @@
 
     function renderAlbumGrid(albums) {
       const content = document.getElementById('albumContent');
+      document.getElementById('adminAlbumCount').textContent = `(${albums.length})`;
       if (!albums.length) {
         const q = document.getElementById('albumSearch').value.trim();
         const msg = q ? 'Không tìm thấy album nào khớp' : 'Thành viên này chưa có album nào';
@@ -386,34 +399,46 @@
       const start = (albumCurrentPage - 1) * ALBUMS_PER_PAGE;
       const pageAlbums = albums.slice(start, start + ALBUMS_PER_PAGE);
 
-      let html = '<div class="album-grid-wrapper"><div class="album-grid">';
-      for (const a of pageAlbums) {
-        html += `<div class="album-card">
-          <div class="album-card-icon"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#image"></use></svg></div>
-          <div class="album-card-title"><a href="/album/${a.id}" target="_blank">${escapeHtmlUtil(a.title)}</a></div>
-          <div class="album-card-meta">
-            ${a.photo_count != null ? `<span><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#image"></use></svg> ${a.photo_count} ảnh</span>` : ''}
-            <span><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#calendar"></use></svg> ${formatDate(a.created_at)}</span>
+      let html = `<div class="album-grid-wrapper"><div class="album-grid ${albumView === 'list' ? 'album-list-view' : ''}">`;
+      for (const [pageIndex, a] of pageAlbums.entries()) {
+        const index = start + pageIndex;
+        const title = a.title || 'Album';
+        const safeTitle = escapeAttribute(title);
+        const expired = a.expires_at && new Date(a.expires_at) < new Date();
+        html += `<article class="album-card">
+          <a class="admin-album-cover" href="/album/${encodeURIComponent(a.id)}" target="_blank" rel="noopener" aria-label="Xem album ${safeTitle}">
+            ${a.cover_photo ? `<img src="${escapeAttribute(a.cover_photo)}" alt="" ${index < 3 ? '' : 'loading="lazy"'} decoding="async" onerror="this.hidden=true;this.nextElementSibling.hidden=false">` : ''}
+            <span class="admin-cover-placeholder" ${a.cover_photo ? 'hidden' : ''}>
+              <svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#image"></use></svg>
+              <span>${a.cover_photo ? 'Không tải được ảnh bìa' : 'Chưa có ảnh bìa'}</span>
+            </span>
+            ${a.photo_count != null ? `<span class="admin-cover-count"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#image"></use></svg> ${a.photo_count} ảnh</span>` : ''}
+          </a>
+          <div class="admin-album-details">
+            <div class="admin-album-heading">
+              <div><p class="admin-album-kicker">ALBUM ẢNH</p><h4 class="album-card-title"><a href="/album/${encodeURIComponent(a.id)}" target="_blank" rel="noopener">${escapeHtmlUtil(title)}</a></h4></div>
+              ${a.password ? '<span class="admin-album-lock" title="Có mật khẩu" aria-label="Có mật khẩu"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#lock"></use></svg></span>' : ''}
+            </div>
+            <div class="album-card-meta">
+              <span><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#calendar"></use></svg> ${formatDate(a.created_at)}</span>
+            </div>
+            <p class="admin-album-expiry ${expired ? 'is-expired' : ''}"><span></span>${a.expires_at ? `${expired ? 'Đã hết hạn' : 'Hết hạn'}: ${formatDate(a.expires_at)}` : 'Không giới hạn thời gian'}</p>
+            <div class="album-card-actions">
+              <a href="/album/${encodeURIComponent(a.id)}" target="_blank" rel="noopener" class="btn-action btn-view"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#eye"></use></svg> Xem</a>
+              <button class="btn-action btn-edit-action" onclick="openAlbumEditModal(currentAlbumList[${index}].id)"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#edit"></use></svg> Sửa</button>
+              <button class="btn-action btn-link-action" onclick="copyToClipboard(window.location.origin + '/album/' + encodeURIComponent(currentAlbumList[${index}].id))"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#link"></use></svg> Link</button>
+              <button class="btn-action btn-delete-action" onclick="confirmDeleteAlbum(currentAlbumList[${index}].id)"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#trash"></use></svg> Xóa</button>
+            </div>
           </div>
-          <div class="album-card-badges">
-            ${a.password ? '<span class="badge badge-orange"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#lock"></use></svg> Có mật khẩu</span>' : ''}
-            ${a.expires_at ? `<span class="badge badge-red"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#clock"></use></svg> Hết hạn: ${formatDate(a.expires_at)}</span>` : '<span class="badge badge-green"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#infinity"></use></svg> Không hết hạn</span>'}
-          </div>
-          <div class="album-card-actions">
-            <a href="/album/${a.id}" target="_blank" class="btn-action btn-view"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#share"></use></svg> Xem</a>
-            <button class="btn-action btn-edit-action" onclick="openAlbumEditModal('${a.id}')"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#edit"></use></svg> Sửa</button>
-            <button class="btn-action btn-link-action" onclick="copyToClipboard(window.location.origin + '/album/${a.id}')"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#link"></use></svg> Link</button>
-            <button class="btn-action btn-delete-action" onclick="confirmDeleteAlbum('${a.id}')"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#trash"></use></svg> Xóa</button>
-          </div>
-        </div>`;
+        </article>`;
       }
       html += '</div>';
 
       // Pagination
       if (totalPages > 1) {
         html += '<div class="pagination">';
-        html += `<button onclick="albumGoToPage(1)" ${albumCurrentPage === 1 ? 'disabled' : ''}>«</button>`;
-        html += `<button onclick="albumGoToPage(${albumCurrentPage - 1})" ${albumCurrentPage === 1 ? 'disabled' : ''}><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#left"></use></svg></button>`;
+        html += `<button onclick="albumGoToPage(1)" aria-label="Trang đầu" ${albumCurrentPage === 1 ? 'disabled' : ''}>«</button>`;
+        html += `<button onclick="albumGoToPage(${albumCurrentPage - 1})" aria-label="Trang trước" ${albumCurrentPage === 1 ? 'disabled' : ''}><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#left"></use></svg></button>`;
         const maxButtons = 5;
         let startPage = Math.max(1, albumCurrentPage - Math.floor(maxButtons / 2));
         let endPage = Math.min(totalPages, startPage + maxButtons - 1);
@@ -421,8 +446,8 @@
         for (let i = startPage; i <= endPage; i++) {
           html += `<button onclick="albumGoToPage(${i})" class="${i === albumCurrentPage ? 'active' : ''}">${i}</button>`;
         }
-        html += `<button onclick="albumGoToPage(${albumCurrentPage + 1})" ${albumCurrentPage === totalPages ? 'disabled' : ''}><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#right"></use></svg></button>`;
-        html += `<button onclick="albumGoToPage(${totalPages})" ${albumCurrentPage === totalPages ? 'disabled' : ''}>»</button>`;
+        html += `<button onclick="albumGoToPage(${albumCurrentPage + 1})" aria-label="Trang tiếp theo" ${albumCurrentPage === totalPages ? 'disabled' : ''}><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#right"></use></svg></button>`;
+        html += `<button onclick="albumGoToPage(${totalPages})" aria-label="Trang cuối" ${albumCurrentPage === totalPages ? 'disabled' : ''}>»</button>`;
         html += `<span class="page-info">${albums.length} albums</span>`;
         html += '</div>';
       }
@@ -433,6 +458,20 @@
 
     function albumGoToPage(page) {
       albumCurrentPage = page;
+      renderAlbumGrid(currentAlbumList);
+    }
+
+    function escapeAttribute(value) {
+      return escapeHtmlUtil(String(value)).replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    function setAlbumView(view) {
+      albumView = view;
+      ['grid', 'list'].forEach(mode => {
+        const button = document.getElementById(mode === 'grid' ? 'albumViewGrid' : 'albumViewList');
+        button.classList.toggle('active', mode === view);
+        button.setAttribute('aria-pressed', String(mode === view));
+      });
       renderAlbumGrid(currentAlbumList);
     }
 
@@ -578,8 +617,9 @@
         }
         showToast('Đã xóa album', 'success');
         closeAlbumDeleteModal();
+        const ownerId = selectedUserId;
         await fetchUsers();
-        if (selectedUserId) selectUser(selectedUserId);
+        if (ownerId) selectUser(ownerId);
       } catch (err) {
         showToast('Lỗi kết nối server', 'error');
       } finally {

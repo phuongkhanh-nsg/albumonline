@@ -35,7 +35,8 @@ router.get('/admin/users', requireAuth, async (req, res) => {
   // Lấy album của từng user (kèm password, expires_at, photo_count để admin quản lý đầy đủ)
   const albums = await db.prepare(`
     SELECT a.id, a.user_id, a.title, a.drive_link, a.password, a.expires_at, a.created_at,
-      COUNT(p.id) as photo_count
+      COUNT(p.id) as photo_count,
+      (SELECT thumbnail_url FROM photos WHERE album_id = a.id ORDER BY sort_order LIMIT 1) as cover_photo
     FROM albums a LEFT JOIN photos p ON a.id = p.album_id
     GROUP BY a.id
     ORDER BY a.created_at DESC
