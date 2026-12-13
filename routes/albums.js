@@ -59,7 +59,7 @@ router.post('/:id/download-zip', async (req, res) => {
 
     res.setHeader('Content-Type', 'application/zip');
     res.setHeader('Content-Disposition', `attachment; filename="album_${album.id}_photos.zip"`);
-    const archive = archiver('zip', { zlib: { level: 9 } });
+    const archive = archiver('zip', { zlib: { level: 1 } });
     archive.pipe(res);
 
     for (const photo of photos) {
@@ -352,13 +352,6 @@ router.get('/', optionalAuth, async (req, res) => {
         GROUP BY a.id
         ORDER BY a.created_at DESC
       `).all();
-    }
-    // Nếu cover_photo null thì lấy ảnh đầu tiên trong album (nếu có)
-    for (const album of albums) {
-      if (!album.cover_photo) {
-        const firstPhoto = await db.prepare('SELECT thumbnail_url FROM photos WHERE album_id = ? ORDER BY sort_order LIMIT 1').get(album.id);
-        album.cover_photo = firstPhoto ? firstPhoto.thumbnail_url : null;
-      }
     }
     res.json(albums);
   } catch (err) {

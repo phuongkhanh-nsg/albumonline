@@ -8,6 +8,7 @@
 
 - 🔗 Tạo album từ link Google Drive folder
 - 🖼️ Gallery responsive với các chế độ lưới, ảnh lớn, tự nhiên và trình chiếu; lightbox hỗ trợ bàn phím và vuốt
+- ⚡ Trình chiếu cập nhật ảnh hiện tại thay vì dựng lại toàn bộ, tự tạm dừng khi tab bị ẩn
 - ✅ Chế độ lọc/chọn ảnh cho khách hàng
 - 📥 Tải ảnh đã chọn dưới dạng ZIP
 - 🔒 Bảo mật album bằng mật khẩu
@@ -42,6 +43,8 @@ npm run dev
 ```
 
 Truy cập: http://localhost:3000
+
+Kiểm tra hồi quy hiệu năng phía server: `node --test tests/performance.test.js`.
 
 ## Biến môi trường
 

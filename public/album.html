@@ -318,13 +318,18 @@
 
     function scheduleNextSlide() {
       if (window.slideTimer) clearTimeout(window.slideTimer);
-      if (!isSlideAutoPlaying) return;
+      window.slideTimer = null;
+      if (!isSlideAutoPlaying || document.hidden || viewMode !== 'slide' || !photos.length) return;
       window.slideTimer = setTimeout(() => {
         if (viewMode === 'slide') {
           changeSlide(1);
         }
       }, 5000);
     }
+
+    document.addEventListener('visibilitychange', () => {
+      if (viewMode === 'slide') scheduleNextSlide();
+    });
 
     function renderGallery() {
       if (window.slideTimer) {
@@ -356,7 +361,7 @@
 
         grid.innerHTML = `
           <div class="slide-container" id="slideContainer">
-            <div class="slide-main-stage" id="slideStage">
+            <div class="slide-main-stage" id="slideStage" data-photo-index="${slideIndex}">
               <button class="slide-nav-btn slide-nav-prev" onclick="changeSlide(-1)" title="Ảnh trước"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#left"></use></svg></button>
               ${isVid
                 ? `<iframe src="https://drive.google.com/file/d/${driveId}/preview" title="Video album" class="slide-video-frame" allow="autoplay" allowfullscreen></iframe>`
@@ -371,11 +376,11 @@
                 <span class="slide-counter">${slideIndex + 1} / ${photos.length}</span>
               </div>
               <div class="slide-actions">
-                ${selectMode ? `<button class="btn btn-outline btn-sm" onclick="toggleSelection(photos[${slideIndex}].id)" aria-pressed="${mySelections.has(photo.id)}">${mySelections.has(photo.id) ? iconHtml('check') + ' Đã chọn' : iconHtml('heart') + ' Chọn ảnh'}</button>` : ''}
+                ${selectMode ? `<button class="btn btn-outline btn-sm" id="slideSelectionBtn" onclick="toggleSelection(photos[window.slideIndex].id)" aria-pressed="${mySelections.has(photo.id)}">${mySelections.has(photo.id) ? iconHtml('check') + ' Đã chọn' : iconHtml('heart') + ' Chọn ảnh'}</button>` : ''}
                 <button class="btn btn-outline btn-sm" id="slideAutoPlayBtn" onclick="toggleSlideAutoPlay()">
                   ${isSlideAutoPlaying ? iconHtml('pause') + ' Tạm dừng' : iconHtml('play') + ' Tự chạy'}
                 </button>
-                ${allowDl ? `<button class="btn btn-primary btn-sm" onclick="downloadPhotoAt(${slideIndex})"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#download"></use></svg> Tải ${isVid ? 'video' : 'ảnh'}</button>` : ''}
+                ${allowDl ? `<button class="btn btn-primary btn-sm" id="slideDownloadBtn" onclick="downloadPhotoAt(window.slideIndex)"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#download"></use></svg> Tải ${isVid ? 'video' : 'ảnh'}</button>` : ''}
               </div>
             </div>
 
@@ -417,7 +422,7 @@
           <div class="photo-card ${mySelections.has(photo.id) ? 'selected' : ''}"
                role="button" tabindex="0" aria-label="${selectMode ? 'Chọn' : 'Xem'} ${escapeAttribute(photo.name || 'ảnh')}" ${selectMode ? `aria-pressed="${mySelections.has(photo.id)}"` : ''}
                onclick="handlePhotoClick(event, ${i})" onkeydown="handlePhotoKey(event, ${i})">
-            <img src="${escapeAttribute(photo.thumbnail_url)}" alt="${escapeAttribute(photo.name)}" loading="lazy"
+            <img src="${escapeAttribute(photo.thumbnail_url)}" alt="${escapeAttribute(photo.name)}" ${i < 4 ? '' : 'loading="lazy"'} decoding="async"
                  onerror="this.onerror=null;this.src='https://drive.google.com/thumbnail?id=${driveId}&sz=w400'">
             ${isVid ? `<div class="video-play-icon"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#play"></use></svg></div>` : ''}
             <div class="photo-overlay">
@@ -433,14 +438,67 @@
 
     function goToSlide(index) {
       window.slideIndex = index;
-      renderGallery();
+      updateSlideView();
     }
 
     function changeSlide(dir) {
       window.slideIndex = (window.slideIndex || 0) + dir;
       if (window.slideIndex < 0) window.slideIndex = photos.length - 1;
       if (window.slideIndex >= photos.length) window.slideIndex = 0;
-      renderGallery();
+      updateSlideView();
+    }
+
+    function updateSlideView() {
+      const index = window.slideIndex;
+      const photo = photos[index];
+      const stage = document.getElementById('slideStage');
+      const isVideo = isVideoMedia(photo);
+      if (stage.dataset.photoIndex !== String(index)) {
+        const oldMedia = stage.querySelector('.slide-main-media, .slide-video-frame');
+        const media = document.createElement(isVideo ? 'iframe' : 'img');
+        if (isVideo) {
+          media.className = 'slide-video-frame';
+          media.src = `https://drive.google.com/file/d/${encodeDriveId(photo.drive_file_id)}/preview`;
+          media.title = 'Video album';
+          media.allow = 'autoplay';
+          media.allowFullscreen = true;
+        } else {
+          media.className = 'slide-main-media';
+          media.alt = photo.name || '';
+          media.onerror = function () {
+            this.onerror = null;
+            this.src = `https://drive.google.com/thumbnail?id=${encodeDriveId(photo.drive_file_id)}&sz=w1200`;
+          };
+          media.src = photo.full_url;
+        }
+        oldMedia.replaceWith(media);
+        stage.dataset.photoIndex = index;
+      }
+
+      const filename = document.querySelector('.slide-filename');
+      filename.textContent = photo.name || '';
+      filename.title = photo.name || '';
+      document.querySelector('.slide-counter').textContent = `${index + 1} / ${photos.length}`;
+      const selectBtn = document.getElementById('slideSelectionBtn');
+      if (selectBtn) {
+        const selected = mySelections.has(photo.id);
+        selectBtn.setAttribute('aria-pressed', String(selected));
+        setIconLabel(selectBtn, selected ? 'check' : 'heart', selected ? 'Đã chọn' : 'Chọn ảnh');
+      }
+      const downloadBtn = document.getElementById('slideDownloadBtn');
+      if (downloadBtn) setIconLabel(downloadBtn, 'download', `Tải ${isVideo ? 'video' : 'ảnh'}`);
+
+      const filmstrip = document.getElementById('slideFilmstrip');
+      const previous = filmstrip.querySelector('.filmstrip-item.active');
+      if (previous) {
+        previous.classList.remove('active');
+        previous.removeAttribute('aria-current');
+      }
+      const active = filmstrip.children[index];
+      active.classList.add('active');
+      active.setAttribute('aria-current', 'true');
+      active.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+      scheduleNextSlide();
     }
 
     function setupSlideSwipe() {
@@ -524,7 +582,18 @@
         showToast(err.message, 'error');
       } finally {
         selectionBusy = false;
-        renderGallery();
+        if (viewMode === 'slide') {
+          updateSlideView();
+        } else {
+          const index = photos.findIndex(photo => photo.id === photoId);
+          const card = document.getElementById('galleryGrid').children[index];
+          if (card) {
+            const selected = mySelections.has(photoId);
+            card.classList.toggle('selected', selected);
+            if (selectMode) card.setAttribute('aria-pressed', String(selected));
+          }
+        }
+        updateSelectionBar();
       }
     }
 

@@ -1,10 +1,24 @@
 require('dotenv').config();
 const express = require('express');
 const path = require('path');
+const { readFile } = require('fs/promises');
 const { ready: dbReady } = require('./db/database');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
+const albumHtmlPath = path.join(__dirname, 'public', 'album.html');
+let albumHtmlPromise;
+
+function getAlbumHtml() {
+  if (process.env.NODE_ENV !== 'production') return readFile(albumHtmlPath, 'utf8');
+  if (!albumHtmlPromise) {
+    albumHtmlPromise = readFile(albumHtmlPath, 'utf8').catch(err => {
+      albumHtmlPromise = null;
+      throw err;
+    });
+  }
+  return albumHtmlPromise;
+}
 
 // Middleware
 app.use(express.json());
@@ -18,15 +32,19 @@ app.use('/api/albums', require('./routes/albums'));
 // Page routes - Album with dynamic OG tags
 app.get('/album/:id', async (req, res) => {
   try {
-    const fs = require('fs');
-    const albumHtml = fs.readFileSync(path.join(__dirname, 'public', 'album.html'), 'utf8');
     const db = require('./db/database');
-    const album = await db.prepare('SELECT * FROM albums WHERE id = ?').get(req.params.id);
+    const [albumHtml, album] = await Promise.all([
+      getAlbumHtml(),
+      db.prepare(`
+        SELECT a.id, a.title,
+          (SELECT drive_file_id FROM photos WHERE album_id = a.id ORDER BY sort_order LIMIT 1) AS cover_drive_file_id
+        FROM albums a WHERE a.id = ?
+      `).get(req.params.id),
+    ]);
     
     if (album) {
-      const firstPhoto = await db.prepare('SELECT * FROM photos WHERE album_id = ? ORDER BY sort_order LIMIT 1').get(album.id);
-      const ogImage = firstPhoto
-        ? `https://drive.google.com/thumbnail?id=${firstPhoto.drive_file_id}&sz=w800`
+      const ogImage = album.cover_drive_file_id != null
+        ? `https://drive.google.com/thumbnail?id=${album.cover_drive_file_id}&sz=w800`
         : '';
       const ogTitle = album.title || 'Album Online';
       const ogDesc = `📸 Album ảnh: ${ogTitle} - Xem và chọn ảnh trực tuyến`;
