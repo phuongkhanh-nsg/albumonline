@@ -153,6 +153,21 @@ router.post('/', optionalAuth, async (req, res) => {
   }
 });
 
+router.get('/notifications', requireAuth, async (req, res) => {
+  try {
+    const albums = await db.prepare(`
+      SELECT a.id, a.title, COUNT(*) AS unread_count, MAX(s.submitted_at) AS latest_at
+      FROM selection_submissions s JOIN albums a ON a.id = s.album_id
+      WHERE a.user_id = ? AND s.read_at IS NULL
+      GROUP BY a.id, a.title ORDER BY latest_at DESC
+    `).all(req.user.id);
+    res.json(albums.map(album => ({ ...album, unread_count: Number(album.unread_count) })));
+  } catch (err) {
+    console.error('Get selection notifications error:', err);
+    res.status(500).json({ error: 'Không thể tải thông báo' });
+  }
+});
+
 // Get album info
 router.get('/:id', optionalAuth, async (req, res) => {
   try {
@@ -356,7 +371,8 @@ router.post('/:id/selection-submissions', async (req, res) => {
       INSERT INTO selection_submissions (album_id, client_id, client_name, photos, submitted_at)
       VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP)
       ON CONFLICT (album_id, client_id) DO UPDATE SET
-        client_name = excluded.client_name, photos = excluded.photos, submitted_at = CURRENT_TIMESTAMP
+        client_name = excluded.client_name, photos = excluded.photos, submitted_at = CURRENT_TIMESTAMP,
+        read_at = NULL, revision = selection_submissions.revision + 1
     `).run(req.params.id, clientId, clientName.trim(), JSON.stringify(photos));
     res.json({ success: true, count: photos.length });
   } catch (err) {
@@ -373,10 +389,21 @@ router.get('/:id/selection-submissions', requireAuth, async (req, res) => {
       return res.status(403).json({ error: 'Không có quyền xem danh sách này' });
     }
     const rows = await db.prepare(`
-      SELECT client_name, photos, submitted_at FROM selection_submissions
+      SELECT client_id, client_name, photos, submitted_at, read_at, revision FROM selection_submissions
       WHERE album_id = ? ORDER BY submitted_at DESC
     `).all(req.params.id);
-    res.json(rows.map(row => ({ ...row, photos: JSON.parse(row.photos) })));
+    const submissions = rows.map(row => ({
+      client_name: row.client_name, photos: JSON.parse(row.photos), submitted_at: row.submitted_at,
+    }));
+    for (const row of rows) {
+      if (album.user_id === req.user.id && !row.read_at) {
+        await db.prepare(`
+          UPDATE selection_submissions SET read_at = CURRENT_TIMESTAMP
+          WHERE album_id = ? AND client_id = ? AND revision = ? AND read_at IS NULL
+        `).run(req.params.id, row.client_id, row.revision);
+      }
+    }
+    res.json(submissions);
   } catch (err) {
     console.error('Get submitted selections error:', err);
     res.status(500).json({ error: 'Không thể tải danh sách ảnh đã gửi' });

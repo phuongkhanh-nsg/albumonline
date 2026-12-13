@@ -85,9 +85,13 @@ async function initPg() {
       client_name TEXT NOT NULL,
       photos TEXT NOT NULL,
       submitted_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      read_at TIMESTAMP,
+      revision INTEGER NOT NULL DEFAULT 1,
       PRIMARY KEY (album_id, client_id)
     )
   `);
+  await p.query('ALTER TABLE selection_submissions ADD COLUMN IF NOT EXISTS read_at TIMESTAMP');
+  await p.query('ALTER TABLE selection_submissions ADD COLUMN IF NOT EXISTS revision INTEGER NOT NULL DEFAULT 1');
   await p.query(`
     CREATE TABLE IF NOT EXISTS settings (
       key TEXT PRIMARY KEY,

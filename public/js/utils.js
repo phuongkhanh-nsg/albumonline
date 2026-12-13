@@ -196,6 +196,77 @@ function updateNavbar() {
   authContainer.className = 'nav-auth';
   authContainer.innerHTML = authHtml;
   navLinks.appendChild(authContainer);
+  if (user && getToken()) {
+    const navbar = navLinks.closest('.navbar');
+    navbar.querySelector('.nav-notifications')?.remove();
+    const notifications = document.createElement('div');
+    notifications.className = 'nav-notifications';
+    notifications.innerHTML = `
+      <button type="button" class="notification-toggle" aria-label="Thông báo" aria-expanded="false" aria-controls="notificationPanel" title="Thông báo">
+        ${iconHtml('bell')}<span class="notification-badge" hidden></span>
+      </button>
+      <div class="notification-panel" id="notificationPanel" hidden>
+        <strong>Thông báo</strong>
+        <div class="notification-list" aria-live="polite">Đang tải thông báo...</div>
+        <a href="/manage" class="notification-manage">Quản lý album</a>
+      </div>`;
+    navbar.appendChild(notifications);
+    const toggle = notifications.querySelector('.notification-toggle');
+    const panel = notifications.querySelector('.notification-panel');
+    toggle.addEventListener('click', () => {
+      panel.hidden = !panel.hidden;
+      toggle.setAttribute('aria-expanded', String(!panel.hidden));
+      if (!panel.hidden) refreshSelectionNotifications();
+    });
+    document.addEventListener('click', event => {
+      if (!event.target.closest('.nav-notifications')) {
+        panel.hidden = true;
+        toggle.setAttribute('aria-expanded', 'false');
+      }
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && !panel.hidden) {
+        panel.hidden = true;
+        toggle.setAttribute('aria-expanded', 'false');
+        toggle.focus();
+      }
+    });
+    refreshSelectionNotifications();
+    setInterval(() => {
+      if (!document.hidden && getToken()) refreshSelectionNotifications();
+    }, 60000);
+  }
+}
+
+let notificationRequest = 0;
+
+async function refreshSelectionNotifications() {
+  const list = document.querySelector('.notification-list');
+  const badge = document.querySelector('.notification-badge');
+  const toggle = document.querySelector('.notification-toggle');
+  if (!list || !badge || !toggle || !getToken()) return;
+  const request = ++notificationRequest;
+  try {
+    const albums = await api('/api/albums/notifications');
+    if (request !== notificationRequest) return;
+    const count = albums.reduce((total, album) => total + album.unread_count, 0);
+    badge.hidden = count === 0;
+    badge.textContent = count > 99 ? '99+' : String(count);
+    toggle.setAttribute('aria-label', count ? `Thông báo, ${count} danh sách chưa đọc` : 'Thông báo');
+    list.innerHTML = albums.length ? albums.map(album => `
+      <a href="/manage?submissions=${encodeURIComponent(album.id)}">
+        <strong>${escapeHtmlUtil(album.title)}</strong>
+        <span>${album.unread_count} danh sách ảnh mới</span>
+      </a>
+    `).join('') : '<p>Chưa có thông báo mới.</p>';
+  } catch (err) {
+    if (request !== notificationRequest) return;
+    badge.hidden = false;
+    badge.textContent = '!';
+    toggle.setAttribute('aria-label', 'Không thể tải thông báo');
+    list.textContent = 'Không thể tải thông báo. Hãy thử lại.';
+    console.error('Không thể tải thông báo:', err);
+  }
 }
 
 function escapeHtmlUtil(text) {

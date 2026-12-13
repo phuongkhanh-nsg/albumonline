@@ -144,7 +144,7 @@
     });
   </script>
 
-  <script src="/js/utils.js?v=2"></script>
+  <script src="/js/utils.js?v=3"></script>
   <script>
     let albumsData = [];
     let currentPage = 1;
@@ -167,6 +167,8 @@
         }
         renderAlbums();
         document.getElementById('searchBar').style.display = 'block';
+        const submissionAlbum = new URLSearchParams(window.location.search).get('submissions');
+        if (submissionAlbum) openSubmissions(submissionAlbum);
       } catch (err) {
         document.getElementById('loadingState').innerHTML = `
           <div class="empty-state">
@@ -271,6 +273,7 @@
       overlay.classList.add('active');
       try {
         const submissions = await api(`/api/albums/${encodeURIComponent(albumId)}/selection-submissions`);
+        refreshSelectionNotifications();
         if (!submissions.length) {
           content.textContent = 'Chưa có danh sách ảnh nào được gửi.';
           return;

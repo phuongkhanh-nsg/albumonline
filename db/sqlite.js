@@ -68,6 +68,8 @@ db.exec(`
     client_name TEXT NOT NULL,
     photos TEXT NOT NULL,
     submitted_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    read_at DATETIME,
+    revision INTEGER NOT NULL DEFAULT 1,
     PRIMARY KEY (album_id, client_id)
   );
 
@@ -86,6 +88,10 @@ db.exec(`
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
   );
 `);
+
+const submissionColumns = new Set(db.prepare('PRAGMA table_info(selection_submissions)').all().map(column => column.name));
+if (!submissionColumns.has('read_at')) db.exec('ALTER TABLE selection_submissions ADD COLUMN read_at DATETIME');
+if (!submissionColumns.has('revision')) db.exec('ALTER TABLE selection_submissions ADD COLUMN revision INTEGER NOT NULL DEFAULT 1');
 
 // Auto-create guest user "Khách" for unauthenticated albums
 db.exec(`

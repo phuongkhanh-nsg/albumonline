@@ -19,11 +19,21 @@ function setup() {
         get: async () => ({ id: 'album', user_id: 'owner', expires_at: null }),
         all: async (album, client) => {
           if (sql.includes('JOIN photos')) return drafts.get(client) || [];
+          if (sql.includes('JOIN albums')) {
+            const count = album === 'owner' ? [...saved.values()].filter(row => !row.read_at).length : 0;
+            return count ? [{ id: 'album', title: 'Album', unread_count: String(count) }] : [];
+          }
           if (sql.includes('selection_submissions')) return [...saved.values()];
           throw new Error(`Unexpected query: ${sql}`);
         },
         run: async (album, client, name, photos) => {
-          saved.set(client, { client_name: name, photos, submitted_at: '2026-01-01' });
+          if (sql.includes('UPDATE selection_submissions')) {
+            const row = saved.get(client);
+            if (row && row.revision === name) row.read_at = '2026-01-01';
+          } else {
+            const revision = (saved.get(client)?.revision || 0) + 1;
+            saved.set(client, { client_id: client, client_name: name, photos, submitted_at: '2026-01-01', read_at: null, revision });
+          }
         },
       };
     },
@@ -63,6 +73,25 @@ test('submissions are separate per device and only change when sent again', asyn
   assert.equal(JSON.parse(saved.get('device1').photos)[0].drive_file_id, 'c');
   assert.equal(JSON.parse(saved.get('device2').photos)[0].drive_file_id, 'b');
   assert.equal(saved.get('device1').client_name, 'Lan');
+});
+
+test('notifications are scoped to the owner, marked read on viewing, and renewed on resubmission', async () => {
+  const { handlers, requireAuth, drafts, call } = setup();
+  drafts.set('device1', [{ drive_file_id: 'a', name: 'a.jpg' }]);
+  const submit = () => call('post /:id/selection-submissions', { body: { clientId: 'device1', clientName: 'Lan' } });
+  const notifications = user => call('get /notifications', { user });
+  const owner = { id: 'owner', role: 'user' };
+  await submit();
+  assert.equal(handlers['get /notifications'][0], requireAuth);
+  assert.equal((await notifications(owner)).body[0].unread_count, 1);
+  assert.equal((await notifications({ id: 'other' })).body.length, 0);
+  await call('get /:id/selection-submissions', { user: { id: 'admin', role: 'admin' } });
+  assert.equal((await notifications(owner)).body[0].unread_count, 1);
+  const viewed = await call('get /:id/selection-submissions', { user: owner });
+  assert.equal(viewed.body[0].client_id, undefined);
+  assert.equal((await notifications(owner)).body.length, 0);
+  await submit();
+  assert.equal((await notifications(owner)).body[0].unread_count, 1);
 });
 
 test('submitting requires a name and a nonempty selection; only owner or admin can view', async () => {
