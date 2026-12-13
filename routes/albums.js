@@ -231,19 +231,38 @@ router.post('/:id/refresh', async (req, res) => {
 
     const images = await listDriveImages(album.drive_folder_id, { accessToken, apiKey });
 
-    await db.prepare('DELETE FROM photos WHERE album_id = ?').run(album.id);
+    const existingPhotos = await db.prepare('SELECT id, drive_file_id FROM photos WHERE album_id = ?').all(album.id);
+    const existingByDriveId = new Map(existingPhotos.map(photo => [photo.drive_file_id, photo]));
+    const retainedIds = new Set();
 
     const insertPhoto = db.prepare(`
       INSERT INTO photos (id, album_id, drive_file_id, name, thumbnail_url, full_url, mime_type, width, height, sort_order)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);
+    const updatePhoto = db.prepare(`
+      UPDATE photos SET name = ?, thumbnail_url = ?, full_url = ?, mime_type = ?, width = ?, height = ?, sort_order = ?
+      WHERE id = ? AND album_id = ?
+    `);
 
     for (const [index, photo] of images.entries()) {
-      await insertPhoto.run(
-        crypto.randomUUID(), album.id, photo.id, photo.name,
-        photo.thumbnailUrl, photo.fullUrl, photo.mimeType,
-        photo.width, photo.height, index
-      );
+      const existing = existingByDriveId.get(photo.id);
+      if (existing) {
+        retainedIds.add(existing.id);
+        await updatePhoto.run(photo.name, photo.thumbnailUrl, photo.fullUrl, photo.mimeType,
+          photo.width, photo.height, index, existing.id, album.id);
+      } else {
+        await insertPhoto.run(
+          crypto.randomUUID(), album.id, photo.id, photo.name,
+          photo.thumbnailUrl, photo.fullUrl, photo.mimeType,
+          photo.width, photo.height, index
+        );
+      }
+    }
+
+    for (const photo of existingPhotos) {
+      if (!retainedIds.has(photo.id)) {
+        await db.prepare('DELETE FROM photos WHERE id = ? AND album_id = ?').run(photo.id, album.id);
+      }
     }
 
     res.json({ success: true, count: images.length });
@@ -304,16 +323,63 @@ router.get('/:id/selections', async (req, res) => {
       .all(albumId, clientId || '');
     const selections = rows.map(s => s.photo_id);
 
-    const allSelections = await db.prepare(`
-      SELECT s.photo_id, s.client_name, s.selected_at
-      FROM selections s WHERE s.album_id = ?
-      ORDER BY s.selected_at
-    `).all(albumId);
-
-    res.json({ mySelections: selections, allSelections });
+    res.json({ mySelections: selections });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Có lỗi xảy ra' });
+  }
+});
+
+router.post('/:id/selection-submissions', async (req, res) => {
+  try {
+    const { clientId, clientName } = req.body;
+    if (typeof clientId !== 'string' || !clientId.trim() || clientId.length > 200 ||
+        typeof clientName !== 'string' || !clientName.trim() || clientName.trim().length > 120) {
+      return res.status(400).json({ error: 'Vui lòng nhập tên của bạn (tối đa 120 ký tự)' });
+    }
+
+    const album = await db.prepare('SELECT id, expires_at FROM albums WHERE id = ?').get(req.params.id);
+    if (!album) return res.status(404).json({ error: 'Album không tồn tại' });
+    if (album.expires_at && new Date(album.expires_at) < new Date()) {
+      return res.status(410).json({ error: 'Album đã hết hạn' });
+    }
+
+    const photos = await db.prepare(`
+      SELECT p.drive_file_id, p.name
+      FROM selections s JOIN photos p ON p.id = s.photo_id AND p.album_id = s.album_id
+      WHERE s.album_id = ? AND s.client_id = ?
+      ORDER BY p.sort_order
+    `).all(req.params.id, clientId);
+    if (!photos.length) return res.status(400).json({ error: 'Vui lòng chọn ít nhất một ảnh' });
+
+    await db.prepare(`
+      INSERT INTO selection_submissions (album_id, client_id, client_name, photos, submitted_at)
+      VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP)
+      ON CONFLICT (album_id, client_id) DO UPDATE SET
+        client_name = excluded.client_name, photos = excluded.photos, submitted_at = CURRENT_TIMESTAMP
+    `).run(req.params.id, clientId, clientName.trim(), JSON.stringify(photos));
+    res.json({ success: true, count: photos.length });
+  } catch (err) {
+    console.error('Submit selections error:', err);
+    res.status(500).json({ error: 'Không thể gửi danh sách ảnh' });
+  }
+});
+
+router.get('/:id/selection-submissions', requireAuth, async (req, res) => {
+  try {
+    const album = await db.prepare('SELECT user_id FROM albums WHERE id = ?').get(req.params.id);
+    if (!album) return res.status(404).json({ error: 'Album không tồn tại' });
+    if (album.user_id !== req.user.id && req.user.role !== 'admin') {
+      return res.status(403).json({ error: 'Không có quyền xem danh sách này' });
+    }
+    const rows = await db.prepare(`
+      SELECT client_name, photos, submitted_at FROM selection_submissions
+      WHERE album_id = ? ORDER BY submitted_at DESC
+    `).all(req.params.id);
+    res.json(rows.map(row => ({ ...row, photos: JSON.parse(row.photos) })));
+  } catch (err) {
+    console.error('Get submitted selections error:', err);
+    res.status(500).json({ error: 'Không thể tải danh sách ảnh đã gửi' });
   }
 });
 

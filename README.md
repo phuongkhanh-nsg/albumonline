@@ -10,6 +10,7 @@
 - 🖼️ Gallery responsive với các chế độ lưới, ảnh lớn, tự nhiên và trình chiếu; lightbox hỗ trợ bàn phím và vuốt
 - ⚡ Trình chiếu cập nhật ảnh hiện tại thay vì dựng lại toàn bộ, tự tạm dừng khi tab bị ẩn
 - ✅ Chế độ lọc/chọn ảnh cho khách hàng
+- 📩 Khách gửi danh sách ảnh đã chọn; chủ album xem từng danh sách và mở ảnh gốc trên Google Drive trong trang quản lý
 - 📥 Tải ảnh đã chọn dưới dạng ZIP
 - 🔒 Bảo mật album bằng mật khẩu
 - ⏰ Cài đặt thời hạn album
@@ -32,6 +33,8 @@
 - **Deploy:** Vercel (serverless) / Render (container)
 
 Toàn bộ giao diện dùng Be Vietnam Pro từ Google Fonts; khi không tải được phông, trình duyệt dùng phông dự phòng.
+
+Mỗi trình duyệt lưu lựa chọn riêng trên thiết bị. Khách nhập tên và bấm **Gửi ảnh đã chọn**; nếu thay đổi lựa chọn, cần gửi lại. Chủ album đăng nhập, vào **Quản lý → Ảnh khách chọn** để xem danh sách. Mở ảnh gốc cần quyền truy cập Google Drive tương ứng. Xóa dữ liệu trình duyệt sẽ tạo danh tính lựa chọn mới.
 
 ## Cài đặt Local
 

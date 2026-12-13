@@ -364,6 +364,21 @@
   background: #1e40af;
 }
 
+.submitted-selection {
+  padding: 1rem 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.submitted-selection p {
+  color: var(--text-muted);
+  font-size: .85rem;
+}
+
+.submitted-selection ul {
+  padding-left: 1.25rem;
+  overflow-wrap: anywhere;
+}
+
 .studio-no-results {
   padding: 3.5rem 1rem;
   border: 1px dashed #deded5;

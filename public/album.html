@@ -108,7 +108,7 @@
     <div id="clientNameSection" style="display: none; margin-bottom: 1.5rem;">
       <div class="card selection-details">
         <label for="clientName">Tên của bạn</label>
-        <input type="text" class="form-control" id="clientName" placeholder="Nhập tên để lưu lựa chọn..." value="">
+        <input type="text" class="form-control" id="clientName" maxlength="120" placeholder="Nhập tên để gửi lựa chọn..." value="">
         <span id="selectionInfo" style="color: var(--text-muted); font-size: 0.9rem;"></span>
       </div>
     </div>
@@ -132,6 +132,7 @@
       <span id="maxSelectionsHint"></span>
     </div>
     <div style="display: flex; gap: 0.5rem;">
+      <button class="btn btn-primary btn-sm" id="submitSelectionsBtn" onclick="submitSelections()">Gửi ảnh đã chọn</button>
       <button class="btn btn-primary btn-sm" id="downloadSelectedBtn" onclick="downloadSelectedPhotos()" style="display: none;"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#download"></use></svg> Tải ảnh đã chọn</button>
       <button class="btn btn-outline btn-sm" onclick="clearSelections()">Bỏ chọn tất cả</button>
     </div>
@@ -620,6 +621,32 @@
 
     function clearSelections() {
       changeSelections([...mySelections], false);
+    }
+
+    async function submitSelections() {
+      if (selectionBusy) return;
+      const clientName = document.getElementById('clientName').value.trim();
+      if (!clientName) {
+        showToast('Vui lòng nhập tên của bạn trước khi gửi.', 'error');
+        document.getElementById('clientName').focus();
+        return;
+      }
+      selectionBusy = true;
+      const button = document.getElementById('submitSelectionsBtn');
+      button.disabled = true;
+      try {
+        await api(`/api/albums/${encodeURIComponent(albumId)}/selection-submissions`, {
+          method: 'POST',
+          body: JSON.stringify({ clientId, clientName }),
+        });
+        localStorage.setItem('albumonline_client_name', clientName);
+        showToast('Đã gửi danh sách ảnh cho chủ album. Nếu thay đổi lựa chọn, hãy gửi lại.', 'success');
+      } catch (err) {
+        showToast(err.message, 'error');
+      } finally {
+        selectionBusy = false;
+        button.disabled = false;
+      }
     }
 
     function updateSelectionBar() {

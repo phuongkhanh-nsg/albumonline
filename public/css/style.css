@@ -5,23 +5,12 @@
     display: none !important;
   }
 
-  @media (min-width: 1201px) and (max-width: 1399px) {
-    .navbar-links {
-      gap: 0.6rem !important;
-    }
-
-    .navbar-links a {
-      padding-left: 0.45rem !important;
-      padding-right: 0.45rem !important;
-    }
-  }
-
   .navbar-links {
     display: flex !important;
     position: static !important;
     background: none !important;
     flex-direction: row !important;
-    gap: 1.5rem !important;
+    gap: 0.25rem !important;
     border-left: none !important;
     height: auto !important;
     width: auto !important;
@@ -29,6 +18,12 @@
     padding: 0 !important;
     transform: none !important;
     overflow-y: visible !important;
+  }
+
+  .navbar .navbar-links > a {
+    flex-shrink: 0;
+    padding: 0.55rem 0.6rem;
+    white-space: nowrap;
   }
 }
 
@@ -1461,6 +1456,7 @@ select.form-control {
     width: 100%;
     display: flex;
     justify-content: space-between;
+    flex-wrap: wrap;
   }
 
   .selection-bar .btn {

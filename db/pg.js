@@ -79,6 +79,16 @@ async function initPg() {
     )
   `);
   await p.query(`
+    CREATE TABLE IF NOT EXISTS selection_submissions (
+      album_id TEXT NOT NULL REFERENCES albums(id) ON DELETE CASCADE,
+      client_id TEXT NOT NULL,
+      client_name TEXT NOT NULL,
+      photos TEXT NOT NULL,
+      submitted_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      PRIMARY KEY (album_id, client_id)
+    )
+  `);
+  await p.query(`
     CREATE TABLE IF NOT EXISTS settings (
       key TEXT PRIMARY KEY,
       value TEXT

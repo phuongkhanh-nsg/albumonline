@@ -43,6 +43,15 @@
       <div class="spinner"></div>
     </div>
 
+    <div class="edit-modal-overlay" id="submissionsOverlay" onclick="if(event.target===this)closeSubmissions()">
+      <div class="edit-modal" role="dialog" aria-modal="true" aria-labelledby="submissionsTitle">
+        <h2 id="submissionsTitle">Ảnh khách đã gửi
+          <button class="edit-modal-close" aria-label="Đóng" onclick="closeSubmissions()"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#close"></use></svg></button>
+        </h2>
+        <div id="submissionsContent" aria-live="polite"></div>
+      </div>
+    </div>
+
     <div id="searchBar" class="studio-library" style="display:none;">
       <div class="library-heading">
         <div>
@@ -216,6 +225,7 @@
               <p class="album-expiry ${expired ? 'is-expired' : ''}"><span></span>${album.expires_at ? `${expired ? 'Đã hết hạn' : 'Hết hạn'}: ${formatDate(album.expires_at)}` : 'Không giới hạn thời gian'}</p>
               <div class="album-card-actions">
                 <a href="/album/${encodeURIComponent(album.id)}" class="btn-action btn-view"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#eye"></use></svg> Xem album</a>
+                <button class="btn-action" onclick="openSubmissions(albumsData[${index}].id)">Ảnh khách chọn</button>
                 <button class="btn-action btn-edit-action" onclick="openEditModal(albumsData[${index}].id)"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#edit"></use></svg> Sửa</button>
                 <button class="btn-action btn-link-action" onclick="copyToClipboard(window.location.origin + '/album/' + encodeURIComponent(albumsData[${index}].id))"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#link"></use></svg> Link</button>
                 <button class="btn-action btn-delete-action" onclick="deleteAlbum(albumsData[${index}].id)"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#trash"></use></svg> Xoá</button>
@@ -252,6 +262,35 @@
 
     function escapeAttribute(value) {
       return escapeHtml(String(value)).replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    async function openSubmissions(albumId) {
+      const overlay = document.getElementById('submissionsOverlay');
+      const content = document.getElementById('submissionsContent');
+      content.textContent = 'Đang tải danh sách...';
+      overlay.classList.add('active');
+      try {
+        const submissions = await api(`/api/albums/${encodeURIComponent(albumId)}/selection-submissions`);
+        if (!submissions.length) {
+          content.textContent = 'Chưa có danh sách ảnh nào được gửi.';
+          return;
+        }
+        content.innerHTML = submissions.map(submission => `
+          <section class="submitted-selection">
+            <h3>${escapeHtml(submission.client_name)}</h3>
+            <p>${submission.photos.length} ảnh &middot; ${escapeHtml(formatDate(submission.submitted_at))}</p>
+            <ul>${submission.photos.map(photo => `
+              <li><a href="https://drive.google.com/open?id=${encodeURIComponent(photo.drive_file_id)}" target="_blank" rel="noopener noreferrer">${escapeHtml(photo.name || photo.drive_file_id)}</a></li>
+            `).join('')}</ul>
+          </section>
+        `).join('');
+      } catch (err) {
+        content.textContent = err.message;
+      }
+    }
+
+    function closeSubmissions() {
+      document.getElementById('submissionsOverlay').classList.remove('active');
     }
 
     function getFilteredAlbums() {

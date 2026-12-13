@@ -28,8 +28,8 @@
   position: absolute;
   z-index: -1;
   inset: 0;
-  background: linear-gradient(90deg, rgba(12, 35, 69, .94), rgba(19, 53, 95, .7) 55%, rgba(19, 53, 95, .3)),
-    linear-gradient(0deg, rgba(10, 28, 54, .45), transparent 70%);
+  background: linear-gradient(90deg, rgba(12, 35, 69, .92), rgba(19, 53, 95, .7) 55%, rgba(19, 53, 95, .18)),
+    linear-gradient(0deg, rgba(10, 28, 54, .25), transparent 70%);
 }
 
 .gallery-cover {
@@ -45,6 +45,7 @@
 
 .gallery-heading {
   max-width: 800px;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, .55);
 }
 
 .gallery-eyebrow,
@@ -294,7 +295,7 @@
   }
 
   .album-page .gallery-header::after {
-    background: linear-gradient(0deg, rgba(12, 35, 69, .95), rgba(12, 35, 69, .68));
+    background: linear-gradient(0deg, rgba(12, 35, 69, .92), rgba(12, 35, 69, .4));
   }
 
   .collection-heading {
