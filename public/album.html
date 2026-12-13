@@ -6,14 +6,15 @@
   <title>Album - AlbumOnline</title>
   <link rel="stylesheet" href="/css/style.css">
   <link rel="stylesheet" href="/css/album.css">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📸</text></svg>">
+  <link rel="icon" href="/css/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/ui.css">
 </head>
 <body class="album-page">
   <nav class="navbar">
     <a href="/" class="navbar-brand" style="font-size:1.2rem;gap:6px;">
-      <span style="font-size:1.3em;">📸</span> <span>ALBUM NSG</span>
+      <span style="font-size:1.3em;"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#image"></use></svg></span> <span>ALBUM NSG</span>
     </a>
-    <button class="navbar-toggle" aria-label="Mở menu" onclick="toggleNavbarMenu()">☰</button>
+    <button class="navbar-toggle" aria-label="Mở menu" onclick="toggleNavbarMenu()"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#menu"></use></svg></button>
     <div class="navbar-overlay" id="navbarOverlay" onclick="closeNavbarMenu()"></div>
     <div class="navbar-links" id="navbarLinks">
       <a href="/">Trang chủ</a>
@@ -23,12 +24,12 @@
       <a href="/admin-settings" id="adminSettingsLink" style="display:none">Cấu hình</a>
     </div>
   </nav>
-  <script src="/js/utils.js"></script>
+  <script src="/js/utils.js?v=2"></script>
 
   <!-- Password Protection -->
   <div id="passwordPage" class="password-page" style="display: none;">
     <div class="card password-card">
-      <h2>🔒 Album được bảo vệ</h2>
+      <h2><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#lock"></use></svg> Album được bảo vệ</h2>
       <p style="color: var(--text-muted); margin-bottom: 1.5rem;">Vui lòng nhập mật khẩu để xem album</p>
       <div class="form-group">
         <label>Mật khẩu</label>
@@ -41,7 +42,7 @@
   <!-- Expired Album -->
   <div id="expiredPage" class="password-page" style="display: none;">
     <div class="card password-card" style="text-align: center;">
-      <div style="font-size: 3rem; margin-bottom: 0.5rem;">⏳</div>
+      <div style="font-size: 3rem; margin-bottom: 0.5rem;"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#clock"></use></svg></div>
       <h2 style="color: var(--danger, #e53e3e);">Link đã hết hạn</h2>
       <p style="color: var(--text-muted); margin-bottom: 0.5rem;">Album này đã hết hạn xem vào ngày:</p>
       <p style="font-weight: 700; font-size: 1.1rem; margin-bottom: 1.5rem;" id="expiredDate"></p>
@@ -73,8 +74,8 @@
         </div>
       </div>
       <div class="gallery-actions">
-        <button class="btn btn-outline btn-sm" onclick="shareAlbum()">↗ Chia sẻ album</button>
-        <button class="btn btn-outline btn-sm" id="refreshBtn" onclick="refreshAlbum()">↻ Làm mới</button>
+        <button class="btn btn-outline btn-sm" onclick="shareAlbum()"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#share"></use></svg> Chia sẻ album</button>
+        <button class="btn btn-outline btn-sm" id="refreshBtn" onclick="refreshAlbum()"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#refresh"></use></svg> Làm mới</button>
       </div>
     </header>
 
@@ -88,14 +89,14 @@
     </div>
     <div class="gallery-toolbar-wrapper">
       <div class="gallery-segmented-controls" role="group" aria-label="Kiểu hiển thị">
-        <button class="segmented-btn active" id="btnModeGrid" onclick="setViewMode('grid')" title="Lưới tiêu chuẩn" aria-pressed="true">▦ <span>Lưới</span></button>
-        <button class="segmented-btn" id="btnModeLarge" onclick="setViewMode('large')" title="Xem ảnh lớn" aria-pressed="false">▣ <span>Lớn</span></button>
-        <button class="segmented-btn" id="btnModeMasonry" onclick="setViewMode('masonry')" title="Xem tỷ lệ tự nhiên" aria-pressed="false">▥ <span>Tự nhiên</span></button>
-        <button class="segmented-btn" id="btnModeSlide" onclick="setViewMode('slide')" title="Xem dạng trình chiếu" aria-pressed="false">▷ <span>Trình chiếu</span></button>
+        <button class="segmented-btn active" id="btnModeGrid" onclick="setViewMode('grid')" title="Lưới tiêu chuẩn" aria-pressed="true"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#grid"></use></svg> <span>Lưới</span></button>
+        <button class="segmented-btn" id="btnModeLarge" onclick="setViewMode('large')" title="Xem ảnh lớn" aria-pressed="false"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#large"></use></svg> <span>Lớn</span></button>
+        <button class="segmented-btn" id="btnModeMasonry" onclick="setViewMode('masonry')" title="Xem tỷ lệ tự nhiên" aria-pressed="false"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#columns"></use></svg> <span>Tự nhiên</span></button>
+        <button class="segmented-btn" id="btnModeSlide" onclick="setViewMode('slide')" title="Xem dạng trình chiếu" aria-pressed="false"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#play"></use></svg> <span>Trình chiếu</span></button>
       </div>
 
       <div class="gallery-action-group">
-        <button class="btn btn-outline btn-sm" onclick="toggleSelectMode()" id="selectModeBtn" aria-pressed="false">♡ Chọn ảnh yêu thích</button>
+        <button class="btn btn-outline btn-sm" onclick="toggleSelectMode()" id="selectModeBtn" aria-pressed="false"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#heart"></use></svg> Chọn ảnh yêu thích</button>
         <button class="btn btn-outline btn-sm" id="selectAllBtn" style="display:none;" onclick="toggleSelectAllPhotos()">Chọn tất cả</button>
       </div>
     </div>
@@ -114,10 +115,10 @@
 
     <!-- Empty State -->
     <div id="emptyState" class="empty-state" style="display: none;">
-      <div class="icon">📭</div>
+      <div class="icon"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#folder"></use></svg></div>
       <h3>Chưa có ảnh trong album</h3>
       <p style="margin-bottom: 1rem;">Album chưa có ảnh. Hãy thử làm mới hoặc đảm bảo bạn đã đăng nhập Google.</p>
-      <button class="btn btn-primary btn-sm" onclick="refreshAlbum()">🔄 Thử làm mới</button>
+      <button class="btn btn-primary btn-sm" onclick="refreshAlbum()"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#refresh"></use></svg> Thử làm mới</button>
     </div>
   </main>
 
@@ -128,7 +129,7 @@
       <span id="maxSelectionsHint"></span>
     </div>
     <div style="display: flex; gap: 0.5rem;">
-      <button class="btn btn-primary btn-sm" id="downloadSelectedBtn" onclick="downloadSelectedPhotos()" style="display: none;">⬇️ Tải ảnh đã chọn</button>
+      <button class="btn btn-primary btn-sm" id="downloadSelectedBtn" onclick="downloadSelectedPhotos()" style="display: none;"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#download"></use></svg> Tải ảnh đã chọn</button>
       <button class="btn btn-outline btn-sm" onclick="clearSelections()">Bỏ chọn tất cả</button>
     </div>
   </div>
@@ -136,23 +137,23 @@
   <!-- Lightbox -->
   <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Xem ảnh">
     <div class="lightbox-meta"><span id="lightboxCounter"></span><strong id="lightboxName"></strong></div>
-    <button class="lightbox-close" onclick="closeLightbox()" aria-label="Đóng">✕</button>
-    <button class="lightbox-nav lightbox-prev" onclick="navLightbox(-1)" aria-label="Ảnh trước">‹</button>
+    <button class="lightbox-close" onclick="closeLightbox()" aria-label="Đóng"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#close"></use></svg></button>
+    <button class="lightbox-nav lightbox-prev" onclick="navLightbox(-1)" aria-label="Ảnh trước"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#left"></use></svg></button>
     <img id="lightboxImg" src="" alt="">
     <iframe id="lightboxVideo" src="" style="display:none;" title="Video album" allow="autoplay" allowfullscreen></iframe>
-    <button class="lightbox-nav lightbox-next" onclick="navLightbox(1)" aria-label="Ảnh tiếp theo">›</button>
-    <button class="lightbox-download" id="lightboxDownload" onclick="downloadCurrentPhoto()" title="Tải xuống" aria-label="Tải xuống">⬇</button>
+    <button class="lightbox-nav lightbox-next" onclick="navLightbox(1)" aria-label="Ảnh tiếp theo"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#right"></use></svg></button>
+    <button class="lightbox-download" id="lightboxDownload" onclick="downloadCurrentPhoto()" title="Tải xuống" aria-label="Tải xuống"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#download"></use></svg></button>
   </div>
 
   <!-- Share Modal -->
   <div class="modal-overlay" id="shareModal">
     <div class="modal">
-      <h2>🔗 Chia sẻ Album <button class="modal-close" onclick="closeModal('shareModal')">✕</button></h2>
+      <h2><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#link"></use></svg> Chia sẻ Album <button class="modal-close" aria-label="Đóng" onclick="closeModal('shareModal')"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#close"></use></svg></button></h2>
       <div class="form-group">
         <label>Link album</label>
         <div class="copy-link-group">
           <input type="text" class="form-control" id="shareUrl" readonly>
-          <button class="btn btn-primary btn-sm" onclick="copyToClipboard(document.getElementById('shareUrl').value)">📋 Copy</button>
+          <button class="btn btn-primary btn-sm" onclick="copyToClipboard(document.getElementById('shareUrl').value)"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#list"></use></svg> Copy</button>
         </div>
       </div>
     </div>
@@ -224,7 +225,7 @@
           document.getElementById('loadingState').style.display = 'block';
           document.getElementById('loadingState').innerHTML = `
             <div class="empty-state">
-              <div class="icon">😢</div>
+              <div class="icon"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#alert"></use></svg></div>
               <h3>${err.message}</h3>
               <p><a href="/">← Về trang chủ</a></p>
             </div>`;
@@ -302,7 +303,7 @@
       isSlideAutoPlaying = !isSlideAutoPlaying;
       const btn = document.getElementById('slideAutoPlayBtn');
       if (btn) {
-        btn.textContent = isSlideAutoPlaying ? '⏸ Tạm dừng' : '▶ Tự chạy';
+        setIconLabel(btn, isSlideAutoPlaying ? 'pause' : 'play', isSlideAutoPlaying ? 'Tạm dừng' : 'Tự chạy');
       }
       if (!isSlideAutoPlaying && window.slideTimer) {
         clearTimeout(window.slideTimer);
@@ -353,12 +354,12 @@
         grid.innerHTML = `
           <div class="slide-container" id="slideContainer">
             <div class="slide-main-stage" id="slideStage">
-              <button class="slide-nav-btn slide-nav-prev" onclick="changeSlide(-1)" title="Ảnh trước">‹</button>
+              <button class="slide-nav-btn slide-nav-prev" onclick="changeSlide(-1)" title="Ảnh trước"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#left"></use></svg></button>
               ${isVid
                 ? `<iframe src="https://drive.google.com/file/d/${driveId}/preview" title="Video album" class="slide-video-frame" allow="autoplay" allowfullscreen></iframe>`
                 : `<img src="${escapeAttribute(photo.full_url)}" alt="${escapeAttribute(photo.name)}" class="slide-main-media" onerror="this.onerror=null;this.src='https://drive.google.com/thumbnail?id=${driveId}&sz=w1200'">`
               }
-              <button class="slide-nav-btn slide-nav-next" onclick="changeSlide(1)" title="Ảnh kế tiếp">›</button>
+              <button class="slide-nav-btn slide-nav-next" onclick="changeSlide(1)" title="Ảnh kế tiếp"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#right"></use></svg></button>
             </div>
 
             <div class="slide-control-bar">
@@ -367,11 +368,11 @@
                 <span class="slide-counter">${slideIndex + 1} / ${photos.length}</span>
               </div>
               <div class="slide-actions">
-                ${selectMode ? `<button class="btn btn-outline btn-sm" onclick="toggleSelection(photos[${slideIndex}].id)" aria-pressed="${mySelections.has(photo.id)}">${mySelections.has(photo.id) ? '✓ Đã chọn' : '♡ Chọn ảnh'}</button>` : ''}
+                ${selectMode ? `<button class="btn btn-outline btn-sm" onclick="toggleSelection(photos[${slideIndex}].id)" aria-pressed="${mySelections.has(photo.id)}">${mySelections.has(photo.id) ? iconHtml('check') + ' Đã chọn' : iconHtml('heart') + ' Chọn ảnh'}</button>` : ''}
                 <button class="btn btn-outline btn-sm" id="slideAutoPlayBtn" onclick="toggleSlideAutoPlay()">
-                  ${isSlideAutoPlaying ? '⏸ Tạm dừng' : '▶ Tự chạy'}
+                  ${isSlideAutoPlaying ? iconHtml('pause') + ' Tạm dừng' : iconHtml('play') + ' Tự chạy'}
                 </button>
-                ${allowDl ? `<button class="btn btn-primary btn-sm" onclick="downloadPhotoAt(${slideIndex})">⬇️ Tải ${isVid ? 'video' : 'ảnh'}</button>` : ''}
+                ${allowDl ? `<button class="btn btn-primary btn-sm" onclick="downloadPhotoAt(${slideIndex})"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#download"></use></svg> Tải ${isVid ? 'video' : 'ảnh'}</button>` : ''}
               </div>
             </div>
 
@@ -415,12 +416,12 @@
                onclick="handlePhotoClick(event, ${i})" onkeydown="handlePhotoKey(event, ${i})">
             <img src="${escapeAttribute(photo.thumbnail_url)}" alt="${escapeAttribute(photo.name)}" loading="lazy"
                  onerror="this.onerror=null;this.src='https://drive.google.com/thumbnail?id=${driveId}&sz=w400'">
-            ${isVid ? `<div class="video-play-icon">▶</div>` : ''}
+            ${isVid ? `<div class="video-play-icon"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#play"></use></svg></div>` : ''}
             <div class="photo-overlay">
               <span class="photo-name">${escapeHtml(photo.name || '')}</span>
-              ${allowDl ? `<button class="photo-download-btn" onclick="event.stopPropagation(); downloadPhotoAt(${i})" title="Tải xuống" aria-label="Tải xuống ${escapeAttribute(photo.name || 'ảnh')}">⬇</button>` : ''}
+              ${allowDl ? `<button class="photo-download-btn" onclick="event.stopPropagation(); downloadPhotoAt(${i})" title="Tải xuống" aria-label="Tải xuống ${escapeAttribute(photo.name || 'ảnh')}"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#download"></use></svg></button>` : ''}
             </div>
-            <div class="photo-check">✓</div>
+            <div class="photo-check"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#check"></use></svg></div>
           </div>`;
         }).join('');
       }
@@ -483,11 +484,11 @@
       if (selectMode) {
         btn.classList.add('btn-primary');
         btn.classList.remove('btn-outline');
-        btn.textContent = '✓ Đang chọn ảnh';
+        setIconLabel(btn, 'check', 'Đang chọn ảnh');
       } else {
         btn.classList.remove('btn-primary');
         btn.classList.add('btn-outline');
-        btn.textContent = '♡ Chọn ảnh yêu thích';
+        setIconLabel(btn, 'heart', 'Chọn ảnh yêu thích');
       }
       btn.setAttribute('aria-pressed', String(selectMode));
       document.getElementById('selectAllBtn').style.display = selectMode ? '' : 'none';
@@ -753,7 +754,7 @@
     async function refreshAlbum() {
       const btn = document.getElementById('refreshBtn');
       btn.disabled = true;
-      btn.textContent = '⏳ Đang làm mới...';
+      setIconLabel(btn, 'clock', 'Đang làm mới...');
 
       try {
         await api(`/api/albums/${encodeURIComponent(albumId)}/refresh`, { method: 'POST' });
@@ -762,7 +763,7 @@
       } catch (err) {
         showToast(err.message, 'error');
         btn.disabled = false;
-        btn.textContent = '↻ Làm mới';
+        setIconLabel(btn, 'refresh', 'Làm mới');
       }
     }
   </script>

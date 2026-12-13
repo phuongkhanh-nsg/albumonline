@@ -5,15 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Cấu hình Email - AlbumOnline</title>
   <link rel="stylesheet" href="/css/style.css">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📸</text></svg>">
+  <link rel="icon" href="/css/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/css/admin.css">
+  <link rel="stylesheet" href="/css/ui.css">
 </head>
 <body>
   <nav class="navbar">
     <a href="/" class="navbar-brand" style="font-size:1.2rem;gap:6px;">
-      <span style="font-size:1.3em;">📸</span> <span>ALBUM NSG</span>
+      <span style="font-size:1.3em;"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#image"></use></svg></span> <span>ALBUM NSG</span>
     </a>
-    <button class="navbar-toggle" aria-label="Mở menu" onclick="toggleNavbarMenu()">☰</button>
+    <button class="navbar-toggle" aria-label="Mở menu" onclick="toggleNavbarMenu()"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#menu"></use></svg></button>
     <div class="navbar-overlay" id="navbarOverlay" onclick="closeNavbarMenu()"></div>
     <div class="navbar-links" id="navbarLinks">
       <a href="/">Trang chủ</a>
@@ -26,7 +27,7 @@
 
   <div class="container" style="padding-top: 3rem; padding-bottom: 3rem;">
     <div class="section-title">
-      <h2>⚙️ Cấu hình hệ thống</h2>
+      <h2><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#settings"></use></svg> Cấu hình hệ thống</h2>
       <p>Quản lý cài đặt email SMTP cho tính năng quên mật khẩu</p>
     </div>
 
@@ -51,7 +52,7 @@
       <div class="settings-layout">
         <!-- Main Form (Left) -->
         <div class="card">
-          <h3 style="margin-bottom: 1.5rem;">🔧 Cài đặt SMTP</h3>
+          <h3 style="margin-bottom: 1.5rem;"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#settings"></use></svg> Cài đặt SMTP</h3>
           <form id="smtpForm">
             <div class="settings-grid">
               <div class="form-group">
@@ -77,7 +78,7 @@
               <input type="text" class="form-control" id="smtpFrom" placeholder="AlbumOnline" value="AlbumOnline">
             </div>
             <div style="display: flex; gap: 0.75rem; flex-wrap: wrap; margin-top: 1rem;">
-              <button type="submit" class="btn btn-primary" id="saveBtn">💾 Lưu cấu hình</button>
+              <button type="submit" class="btn btn-primary" id="saveBtn"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#save"></use></svg> Lưu cấu hình</button>
             </div>
           </form>
         </div>
@@ -87,8 +88,8 @@
           <!-- Status -->
           <div class="card">
             <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
-              <h3 style="font-size: 1.1rem;">📧 Trạng thái SMTP</h3>
-              <span class="status-badge not-configured" id="smtpStatus">⚠️ Chưa cấu hình</span>
+              <h3 style="font-size: 1.1rem;"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#mail"></use></svg> Trạng thái SMTP</h3>
+              <span class="status-badge not-configured" id="smtpStatus"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#alert"></use></svg> Chưa cấu hình</span>
             </div>
             <p style="color: var(--text-muted); margin-top: 0.5rem; font-size: 0.9rem;">
               Cấu hình SMTP để gửi email OTP cho tính năng quên mật khẩu.
@@ -97,25 +98,25 @@
 
           <!-- Presets -->
           <div class="card">
-            <h3 style="font-size: 1.1rem; margin-bottom: 0.75rem;">🚀 Cấu hình nhanh</h3>
+            <h3 style="font-size: 1.1rem; margin-bottom: 0.75rem;"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#share"></use></svg> Cấu hình nhanh</h3>
             <p style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 1rem;">Điền nhanh thông số máy chủ thông dụng:</p>
             <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
-              <button class="preset-btn" onclick="applyPreset('gmail')">📨 Gmail</button>
-              <button class="preset-btn" onclick="applyPreset('outlook')">📧 Outlook</button>
-              <button class="preset-btn" onclick="applyPreset('yahoo')">📬 Yahoo</button>
+              <button class="preset-btn" onclick="applyPreset('gmail')"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#mail"></use></svg> Gmail</button>
+              <button class="preset-btn" onclick="applyPreset('outlook')"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#mail"></use></svg> Outlook</button>
+              <button class="preset-btn" onclick="applyPreset('yahoo')"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#mail"></use></svg> Yahoo</button>
             </div>
           </div>
 
           <!-- Test Email -->
           <div class="card">
-            <h3 style="font-size: 1.1rem; margin-bottom: 0.75rem;">🧪 Gửi email test</h3>
+            <h3 style="font-size: 1.1rem; margin-bottom: 0.75rem;"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#mail"></use></svg> Gửi email test</h3>
             <p style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 1rem;">Kiểm tra kết nối gửi email trực tiếp:</p>
             <form id="testForm" style="display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: flex-end;">
               <div class="form-group" style="flex: 1; min-width: 200px; margin-bottom: 0;">
                 <label>Email nhận test</label>
                 <input type="email" class="form-control" id="testEmail" placeholder="test@example.com" required>
               </div>
-              <button type="submit" class="btn btn-success" id="testBtn" style="height: fit-content; padding: 10px 18px;">📤 Gửi test</button>
+              <button type="submit" class="btn btn-success" id="testBtn" style="height: fit-content; padding: 10px 18px;"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#send"></use></svg> Gửi test</button>
             </form>
           </div>
         </div>
@@ -124,10 +125,10 @@
 
     <!-- Access denied -->
     <div id="accessDenied" class="empty-state" style="display: none;">
-      <div class="icon">🔒</div>
+      <div class="icon"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#lock"></use></svg></div>
       <h3>Chỉ dành cho Admin</h3>
       <p>Bạn cần đăng nhập với tài khoản admin để truy cập trang này.</p>
-      <a href="/login" class="btn btn-primary">🔑 Đăng nhập</a>
+      <a href="/login" class="btn btn-primary"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#key"></use></svg> Đăng nhập</a>
     </div>
   </div>
 
@@ -135,7 +136,7 @@
     <p>© 2026 Album NSG - Chia sẻ Album ảnh từ Google Drive - <a href="https://rongcon.net" target="_blank">Tùy chỉnh bởi Rồng Con HG</a></p>
   </footer>
 
-  <script src="/js/utils.js"></script>
+  <script src="/js/utils.js?v=2"></script>
   <script>
     const presets = {
       gmail: { host: 'smtp.gmail.com', port: '587' },
@@ -166,7 +167,7 @@
 
         if (settings.smtp_host && settings.smtp_user && settings.smtp_pass) {
           document.getElementById('smtpStatus').className = 'status-badge configured';
-          document.getElementById('smtpStatus').textContent = '✅ Đã cấu hình';
+          setIconLabel(document.getElementById('smtpStatus'), 'check', 'Đã cấu hình');
         }
         if (settings.smtp_pass_masked) {
           document.getElementById('smtpPass').placeholder = settings.smtp_pass_masked;
@@ -204,7 +205,7 @@
         showToast('Đã lưu cấu hình SMTP!', 'success');
         if (body.smtp_host && body.smtp_user) {
           document.getElementById('smtpStatus').className = 'status-badge configured';
-          document.getElementById('smtpStatus').textContent = '✅ Đã cấu hình';
+          setIconLabel(document.getElementById('smtpStatus'), 'check', 'Đã cấu hình');
         }
       } catch (err) {
         showToast(err.message, 'error');
@@ -218,7 +219,7 @@
       e.preventDefault();
       const btn = document.getElementById('testBtn');
       btn.disabled = true;
-      btn.textContent = '⏳ Đang gửi...';
+      setIconLabel(btn, 'clock', 'Đang gửi...');
       try {
         const data = await api('/api/auth/admin/test-email', {
           method: 'POST',
@@ -229,7 +230,7 @@
         showToast(err.message, 'error');
       } finally {
         btn.disabled = false;
-        btn.textContent = '📤 Gửi test';
+        setIconLabel(btn, 'send', 'Gửi test');
       }
     });
   </script>

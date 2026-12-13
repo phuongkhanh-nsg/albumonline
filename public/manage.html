@@ -5,15 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Quản lý Album - AlbumOnline</title>
   <link rel="stylesheet" href="/css/style.css">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📸</text></svg>">
+  <link rel="icon" href="/css/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/css/admin.css">
+  <link rel="stylesheet" href="/css/ui.css">
 </head>
 <body>
   <nav class="navbar">
     <a href="/" class="navbar-brand" style="font-size:1.2rem;gap:6px;">
-      <span style="font-size:1.3em;">📸</span> <span>ALBUM NSG</span>
+      <span style="font-size:1.3em;"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#image"></use></svg></span> <span>ALBUM NSG</span>
     </a>
-    <button class="navbar-toggle" aria-label="Mở menu" onclick="toggleNavbarMenu()">☰</button>
+    <button class="navbar-toggle" aria-label="Mở menu" onclick="toggleNavbarMenu()"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#menu"></use></svg></button>
     <div class="navbar-overlay" id="navbarOverlay" onclick="closeNavbarMenu()"></div>
     <div class="navbar-links" id="navbarLinks">
       <a href="/">Trang chủ</a>
@@ -26,7 +27,7 @@
 
   <div class="container" style="padding-top: 3rem; padding-bottom: 3rem;">
     <div class="section-title">
-      <h2>📋 Quản lý Album</h2>
+      <h2><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#list"></use></svg> Quản lý Album</h2>
       <p>Danh sách các album bạn đã tạo</p>
     </div>
 
@@ -37,7 +38,7 @@
     <div id="searchBar" style="display:none; margin-bottom: 1.5rem;">
       <div style="display: flex; gap: 1rem; flex-wrap: wrap; align-items: center; background: var(--bg-card); padding: 1rem; border-radius: 8px; border: 1px solid var(--border);">
         <div style="position:relative; flex: 1; min-width: 0;">
-          <span style="position:absolute; left:12px; top:50%; transform:translateY(-50%); font-size:0.9rem; pointer-events:none;">🔍</span>
+          <span style="position:absolute; left:12px; top:50%; transform:translateY(-50%); font-size:0.9rem; pointer-events:none;"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#search"></use></svg></span>
           <input type="text" id="albumSearch" placeholder="Tìm kiếm album..." oninput="filterAlbums()" style="width:100%; padding: 10px 14px 10px 36px; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; color: var(--text); font-size: 0.9rem;">
         </div>
         
@@ -64,19 +65,19 @@
     <div id="albumsList" style="display: none;"></div>
 
     <div id="emptyState" class="empty-state" style="display: none;">
-      <div class="icon">📭</div>
+      <div class="icon"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#folder"></use></svg></div>
       <h3>Chưa có album nào</h3>
       <p style="margin-bottom: 1rem;">Bạn chưa tạo album nào. Hãy bắt đầu tạo album đầu tiên!</p>
-      <a href="/create" class="btn btn-primary">🧧 Tạo Album</a>
+      <a href="/create" class="btn btn-primary"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#plus"></use></svg> Tạo Album</a>
     </div>
 
     <div id="loginPrompt" class="empty-state" style="display: none;">
-      <div class="icon">🔒</div>
+      <div class="icon"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#lock"></use></svg></div>
       <h3>Đăng nhập để quản lý album</h3>
       <p style="margin-bottom: 1rem;">Bạn cần đăng nhập để xem và quản lý album của mình.</p>
       <div style="display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap;">
-        <a href="/login" class="btn btn-primary">🔑 Đăng nhập</a>
-        <a href="/register" class="btn btn-outline">📝 Đăng ký</a>
+        <a href="/login" class="btn btn-primary"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#key"></use></svg> Đăng nhập</a>
+        <a href="/register" class="btn btn-outline"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#edit"></use></svg> Đăng ký</a>
       </div>
     </div>
   </div>
@@ -85,30 +86,30 @@
   <div class="edit-modal-overlay" id="editModalOverlay" onclick="if(event.target===this)closeEditModal()">
     <div class="edit-modal">
       <h2>
-        ✏️ Chỉnh sửa Album
-        <button class="edit-modal-close" onclick="closeEditModal()">✕</button>
+        <svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#edit"></use></svg> Chỉnh sửa Album
+        <button class="edit-modal-close" aria-label="Đóng" onclick="closeEditModal()"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#close"></use></svg></button>
       </h2>
       <form id="editForm">
         <input type="hidden" id="editAlbumId">
         <div class="form-group">
-          <label>📝 Tiêu đề album</label>
+          <label><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#edit"></use></svg> Tiêu đề album</label>
           <input type="text" class="form-control" id="editTitle" placeholder="Nhập tiêu đề..." required>
         </div>
         <div class="form-group">
-          <label>📅 Ngày hết hạn</label>
+          <label><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#calendar"></use></svg> Ngày hết hạn</label>
           <input type="datetime-local" class="form-control" id="editExpires">
           <small>Để trống nếu không muốn hết hạn</small>
         </div>
         <div class="form-group">
-          <label>🔒 Mật khẩu album</label>
+          <label><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#lock"></use></svg> Mật khẩu album</label>
           <input type="text" class="form-control" id="editPassword" placeholder="Để trống nếu không cần mật khẩu">
           <small>Người xem cần nhập mật khẩu để xem album</small>
         </div>
         <div style="display: flex; gap: 0.75rem; flex-wrap: wrap; margin-top: 1.5rem;">
-          <button type="submit" class="btn btn-primary btn-sm" id="editSaveBtn">💾 Lưu thay đổi</button>
+          <button type="submit" class="btn btn-primary btn-sm" id="editSaveBtn"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#save"></use></svg> Lưu thay đổi</button>
           <button type="button" class="btn btn-outline btn-sm" onclick="closeEditModal()">Hủy</button>
-          <button type="button" class="btn btn-danger btn-sm" id="editRemovePassBtn" onclick="removePassword()" style="display:none;">🔓 Xoá mật khẩu</button>
-          <button type="button" class="btn btn-outline btn-sm" id="editRemoveExpireBtn" onclick="removeExpiry()" style="display:none;">♾️ Xoá hết hạn</button>
+          <button type="button" class="btn btn-danger btn-sm" id="editRemovePassBtn" onclick="removePassword()" style="display:none;"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#unlock"></use></svg> Xoá mật khẩu</button>
+          <button type="button" class="btn btn-outline btn-sm" id="editRemoveExpireBtn" onclick="removeExpiry()" style="display:none;"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#infinity"></use></svg> Xoá hết hạn</button>
         </div>
       </form>
     </div>
@@ -126,7 +127,7 @@
     });
   </script>
 
-  <script src="/js/utils.js"></script>
+  <script src="/js/utils.js?v=2"></script>
   <script>
     let albumsData = [];
     let filteredAlbums = [];
@@ -153,7 +154,7 @@
       } catch (err) {
         document.getElementById('loadingState').innerHTML = `
           <div class="empty-state">
-            <div class="icon">😢</div>
+            <div class="icon"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#alert"></use></svg></div>
             <h3>Có lỗi xảy ra</h3>
             <p>${err.message}</p>
           </div>`;
@@ -169,7 +170,7 @@
       if (!source.length) {
         const q = document.getElementById('albumSearch').value.trim();
         if (q) {
-          container.innerHTML = '<div class="empty-state"><div class="icon">🔍</div><h3>Không tìm thấy album</h3><p>Không có album nào khớp với "' + escapeHtml(q) + '"</p></div>';
+          container.innerHTML = '<div class="empty-state"><div class="icon"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#search"></use></svg></div><h3>Không tìm thấy album</h3><p>Không có album nào khớp với "' + escapeHtml(q) + '"</p></div>';
         } else {
           container.innerHTML = '';
         }
@@ -190,17 +191,17 @@
             <div class="album-card-body">
               <h3>${escapeHtml(album.title)}</h3>
               <div class="album-card-meta">
-                <span>📷 ${album.photo_count} ảnh</span>
-                <span>👁️ ${album.view_count} lượt xem</span>
-                <span>📅 ${formatDate(album.created_at)}</span>
+                <span><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#image"></use></svg> ${album.photo_count} ảnh</span>
+                <span><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#eye"></use></svg> ${album.view_count} lượt xem</span>
+                <span><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#calendar"></use></svg> ${formatDate(album.created_at)}</span>
               </div>
-              ${album.password ? '<span class="badge badge-orange">🔒 Có mật khẩu</span> ' : ''}
-              ${album.expires_at ? `<span class="badge badge-red">⏰ Hết hạn: ${formatDate(album.expires_at)}</span> ` : '<span class="badge badge-green">♾️ Không hết hạn</span> '}
+              ${album.password ? '<span class="badge badge-orange"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#lock"></use></svg> Có mật khẩu</span> ' : ''}
+              ${album.expires_at ? `<span class="badge badge-red"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#clock"></use></svg> Hết hạn: ${formatDate(album.expires_at)}</span> ` : '<span class="badge badge-green"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#infinity"></use></svg> Không hết hạn</span> '}
               <div class="album-card-actions">
-                <a href="/album/${album.id}" class="btn-action btn-view">↗ Xem</a>
-                <button class="btn-action btn-edit-action" onclick="openEditModal('${album.id}')">✏️ Sửa</button>
-                <button class="btn-action btn-link-action" onclick="copyToClipboard(window.location.origin + '/album/${album.id}')">🔗 Link</button>
-                <button class="btn-action btn-delete-action" onclick="deleteAlbum('${album.id}')">🗑️ Xoá</button>
+                <a href="/album/${album.id}" class="btn-action btn-view"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#share"></use></svg> Xem</a>
+                <button class="btn-action btn-edit-action" onclick="openEditModal('${album.id}')"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#edit"></use></svg> Sửa</button>
+                <button class="btn-action btn-link-action" onclick="copyToClipboard(window.location.origin + '/album/${album.id}')"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#link"></use></svg> Link</button>
+                <button class="btn-action btn-delete-action" onclick="deleteAlbum('${album.id}')"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#trash"></use></svg> Xoá</button>
               </div>
             </div>
           </div>
@@ -211,7 +212,7 @@
       if (totalPages > 1) {
         html += '<div class="pagination">';
         html += `<button onclick="goToPage(1)" ${currentPage === 1 ? 'disabled' : ''}>«</button>`;
-        html += `<button onclick="goToPage(${currentPage - 1})" ${currentPage === 1 ? 'disabled' : ''}>‹</button>`;
+        html += `<button onclick="goToPage(${currentPage - 1})" ${currentPage === 1 ? 'disabled' : ''}><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#left"></use></svg></button>`;
         const maxButtons = 5;
         let startPage = Math.max(1, currentPage - Math.floor(maxButtons / 2));
         let endPage = Math.min(totalPages, startPage + maxButtons - 1);
@@ -219,7 +220,7 @@
         for (let i = startPage; i <= endPage; i++) {
           html += `<button onclick="goToPage(${i})" class="${i === currentPage ? 'active' : ''}">${i}</button>`;
         }
-        html += `<button onclick="goToPage(${currentPage + 1})" ${currentPage === totalPages ? 'disabled' : ''}>›</button>`;
+        html += `<button onclick="goToPage(${currentPage + 1})" ${currentPage === totalPages ? 'disabled' : ''}><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#right"></use></svg></button>`;
         html += `<button onclick="goToPage(${totalPages})" ${currentPage === totalPages ? 'disabled' : ''}>»</button>`;
         html += `<span class="page-info">${source.length} albums</span>`;
         html += '</div>';

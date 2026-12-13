@@ -5,14 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Tài khoản - AlbumOnline</title>
   <link rel="stylesheet" href="/css/style.css">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📸</text></svg>">
+  <link rel="icon" href="/css/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/ui.css">
 </head>
 <body>
   <nav class="navbar">
     <a href="/" class="navbar-brand" style="font-size:1.2rem;gap:6px;">
-      <span style="font-size:1.3em;">📸</span> <span>ALBUM NSG</span>
+      <span style="font-size:1.3em;"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#image"></use></svg></span> <span>ALBUM NSG</span>
     </a>
-    <button class="navbar-toggle" aria-label="Mở menu" onclick="toggleNavbarMenu()">☰</button>
+    <button class="navbar-toggle" aria-label="Mở menu" onclick="toggleNavbarMenu()"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#menu"></use></svg></button>
     <div class="navbar-overlay" id="navbarOverlay" onclick="closeNavbarMenu()"></div>
     <div class="navbar-links" id="navbarLinks">
       <a href="/">Trang chủ</a>
@@ -25,7 +26,7 @@
 
   <div class="container" style="padding-top: 3rem; padding-bottom: 3rem;">
     <div class="section-title">
-      <h2>👤 Quản lý tài khoản</h2>
+      <h2><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#user"></use></svg> Quản lý tài khoản</h2>
       <p>Cập nhật thông tin cá nhân và bảo mật</p>
     </div>
 
@@ -36,7 +37,7 @@
     <div id="accountContent" style="display: none; max-width: 700px; margin: 0 auto;">
       <!-- Profile Info -->
       <div class="card" style="margin-bottom: 2rem;">
-        <h3 style="margin-bottom: 1.5rem;">📋 Thông tin cá nhân</h3>
+        <h3 style="margin-bottom: 1.5rem;"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#list"></use></svg> Thông tin cá nhân</h3>
 
         <div class="account-info">
           <div class="info-row">
@@ -55,22 +56,22 @@
 
         <form id="profileForm" style="margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid var(--border);">
           <div class="form-group">
-            <label>😊 Tên hiển thị</label>
+            <label><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#user"></use></svg> Tên hiển thị</label>
             <input type="text" class="form-control" id="displayName" placeholder="Nhập tên hiển thị...">
           </div>
           <div class="form-group">
-            <label>📧 Email</label>
+            <label><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#mail"></use></svg> Email</label>
             <input type="email" class="form-control" id="email" placeholder="Nhập email...">
           </div>
-          <button type="submit" class="btn btn-primary btn-sm" id="profileBtn">💾 Lưu thay đổi</button>
+          <button type="submit" class="btn btn-primary btn-sm" id="profileBtn"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#save"></use></svg> Lưu thay đổi</button>
         </form>
       </div>
 
       <!-- Change Password -->
       <div class="card" id="passwordCard" style="margin-bottom: 2rem;">
-        <h3 style="margin-bottom: 1.5rem;">🔐 Đổi mật khẩu</h3>
+        <h3 style="margin-bottom: 1.5rem;"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#lock"></use></svg> Đổi mật khẩu</h3>
         <div id="noPasswordNote" style="display: none; margin-bottom: 1rem; padding: 0.75rem; background: rgba(66,133,244,0.1); border-radius: 8px; font-size: 0.9rem;">
-          ℹ️ Bạn đăng nhập bằng Google. Bạn có thể thiết lập mật khẩu để đăng nhập bằng tên đăng nhập.
+          <svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#info"></use></svg> Bạn đăng nhập bằng Google. Bạn có thể thiết lập mật khẩu để đăng nhập bằng tên đăng nhập.
         </div>
         <form id="passwordForm">
           <div class="form-group" id="currentPasswordGroup">
@@ -85,13 +86,13 @@
             <label>Xác nhận mật khẩu mới</label>
             <input type="password" class="form-control" id="confirmNewPassword" placeholder="Nhập lại mật khẩu mới" required autocomplete="new-password">
           </div>
-          <button type="submit" class="btn btn-warning btn-sm" id="passwordBtn">🔑 Đổi mật khẩu</button>
+          <button type="submit" class="btn btn-warning btn-sm" id="passwordBtn"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#key"></use></svg> Đổi mật khẩu</button>
         </form>
       </div>
 
       <!-- Logout -->
       <div class="card" style="text-align: center;">
-        <button class="btn btn-danger" onclick="logout()">🚪 Đăng xuất</button>
+        <button class="btn btn-danger" onclick="logout()"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#logout"></use></svg> Đăng xuất</button>
       </div>
     </div>
   </div>
@@ -100,7 +101,7 @@
     <p>© 2026 Album NSG - Chia sẻ Album ảnh từ Google Drive - <a href="https://rongcon.net" target="_blank">Tùy chỉnh bởi Rồng Con HG</a></p>
   </footer>
 
-  <script src="/js/utils.js"></script>
+  <script src="/js/utils.js?v=2"></script>
   <script>
     if (!isLoggedIn()) {
       window.location.href = '/login';
@@ -134,7 +135,7 @@
         }
         document.getElementById('loadingState').innerHTML = `
           <div class="empty-state">
-            <div class="icon">😢</div>
+            <div class="icon"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#alert"></use></svg></div>
             <h3>${err.message}</h3>
           </div>`;
       }

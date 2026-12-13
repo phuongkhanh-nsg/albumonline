@@ -19,6 +19,16 @@ function showAdminMenuLink() {
 }
 
 document.addEventListener('DOMContentLoaded', showAdminMenuLink);
+
+function iconHtml(name) {
+  return `<svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#${name}"></use></svg>`;
+}
+
+function setIconLabel(element, icon, label) {
+  element.innerHTML = iconHtml(icon);
+  element.appendChild(document.createTextNode(` ${label}`));
+}
+
 // Toast Notification System
 function showToast(message, type = 'info') {
   let container = document.querySelector('.toast-container');
@@ -30,8 +40,8 @@ function showToast(message, type = 'info') {
 
   const toast = document.createElement('div');
   toast.className = `toast ${type}`;
-  const icons = { success: '✅', error: '❌', info: 'ℹ️' };
-  toast.innerHTML = `<span>${icons[type] || 'ℹ️'}</span><span>${message}</span>`;
+  const icons = { success: 'check', error: 'alert', info: 'info' };
+  toast.innerHTML = `<span>${iconHtml(icons[type] || 'info')}</span><span>${message}</span>`;
   container.appendChild(toast);
 
   setTimeout(() => {
@@ -233,7 +243,7 @@ document.addEventListener('DOMContentLoaded', function () {
   btn.className = 'scroll-to-top';
   btn.setAttribute('aria-label', 'Lên đầu trang');
   btn.title = 'Lên đầu trang';
-  btn.innerHTML = '⬆';
+  btn.innerHTML = iconHtml('up');
   document.body.appendChild(btn);
 
   window.addEventListener('scroll', function () {

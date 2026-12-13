@@ -6,13 +6,15 @@
   <title>Quản lý thành viên - Admin</title>
   <link rel="stylesheet" href="/css/style.css">
   <link rel="stylesheet" href="/css/admin.css">
+  <link rel="icon" href="/css/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/ui.css">
 </head>
 <body>
   <nav class="navbar">
     <a href="/" class="navbar-brand" style="font-size:1.2rem;gap:6px;">
-      <span style="font-size:1.3em;">📸</span> <span>ALBUM NSG</span>
+      <span style="font-size:1.3em;"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#image"></use></svg></span> <span>ALBUM NSG</span>
     </a>
-    <button class="navbar-toggle" aria-label="Mở menu" onclick="toggleNavbarMenu()">☰</button>
+    <button class="navbar-toggle" aria-label="Mở menu" onclick="toggleNavbarMenu()"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#menu"></use></svg></button>
     <div class="navbar-overlay" id="navbarOverlay" onclick="closeNavbarMenu()"></div>
     <div class="navbar-links" id="navbarLinks">
       <a href="/">Trang chủ</a>
@@ -37,11 +39,11 @@
     <div id="mainContent" style="display:none;flex-direction:column;flex:1">
       <!-- Header bar -->
       <div class="admin-header">
-        <h2><span class="crown">👑</span> Quản lý thành viên</h2>
+        <h2><span class="crown"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#shield"></use></svg></span> Quản lý thành viên</h2>
         <div class="admin-stats" id="adminStats">
-          <div class="stat-chip">👥 <strong id="statTotal">0</strong> Thành viên</div>
-          <div class="stat-chip">🛡️ <strong id="statAdmins">0</strong> Admin</div>
-          <div class="stat-chip">📁 <strong id="statAlbums">0</strong> Albums</div>
+          <div class="stat-chip"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#users"></use></svg> <strong id="statTotal">0</strong> Thành viên</div>
+          <div class="stat-chip"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#shield"></use></svg> <strong id="statAdmins">0</strong> Admin</div>
+          <div class="stat-chip"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#folder"></use></svg> <strong id="statAlbums">0</strong> Albums</div>
         </div>
       </div>
 
@@ -52,7 +54,7 @@
           <div class="panel-header">
             <span class="panel-title">Danh sách thành viên</span>
             <div class="panel-search">
-              <span class="sicon">🔍</span>
+              <span class="sicon"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#search"></use></svg></span>
               <input type="text" id="userSearch" placeholder="Tìm thành viên..." oninput="filterUserList()">
             </div>
           </div>
@@ -70,21 +72,21 @@
             <div style="display:flex;align-items:center;gap:0.75rem;flex-wrap:wrap">
               <div class="user-actions" id="userActions" style="display:none">
                 <button class="btn-action btn-edit" onclick="editUser()" title="Chỉnh sửa thông tin user">
-                  ✏️ Chỉnh sửa
+                  <svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#edit"></use></svg> Chỉnh sửa
                 </button>
                 <button class="btn-action btn-delete" onclick="confirmDeleteUser()" title="Xóa user">
-                  🗑️ Xóa
+                  <svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#trash"></use></svg> Xóa
                 </button>
               </div>
               <div class="album-search">
-                <span class="sicon">🔍</span>
+                <span class="sicon"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#search"></use></svg></span>
                 <input type="text" id="albumSearch" placeholder="Tìm album..." oninput="filterAlbumList()">
               </div>
             </div>
           </div>
           <div id="albumContent">
             <div class="panel-empty">
-              <div class="icon">👈</div>
+              <div class="icon"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#left"></use></svg></div>
               <p>Chọn một thành viên từ danh sách bên trái để xem albums của họ</p>
             </div>
           </div>
@@ -97,8 +99,8 @@
   <div class="edit-modal-overlay" id="editModal" onclick="if(event.target===this)closeEditModal()">
     <div class="edit-modal">
       <h2 class="edit-modal-header-flex">
-        ✏️ Chỉnh sửa thông tin
-        <button class="edit-modal-close" onclick="closeEditModal()">✕</button>
+        <svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#edit"></use></svg> Chỉnh sửa thông tin
+        <button class="edit-modal-close" aria-label="Đóng" onclick="closeEditModal()"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#close"></use></svg></button>
       </h2>
       <form id="editUserForm" onsubmit="event.preventDefault();saveUser();">
         <input type="hidden" id="editUserId">
@@ -118,13 +120,13 @@
         <div class="form-group">
           <label for="editRole">Quyền hạn</label>
           <select id="editRole" class="form-control">
-            <option value="user">👤 Thành viên (User)</option>
-            <option value="admin">👑 Quản trị viên (Admin)</option>
+            <option value="user">Thành viên (User)</option>
+            <option value="admin">Quản trị viên (Admin)</option>
           </select>
         </div>
         <div class="edit-modal-btn-group">
           <button type="button" class="btn btn-outline btn-sm" onclick="closeEditModal()">Hủy</button>
-          <button type="submit" class="btn btn-primary btn-sm" id="btnSaveUser">💾 Lưu thay đổi</button>
+          <button type="submit" class="btn btn-primary btn-sm" id="btnSaveUser"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#save"></use></svg> Lưu thay đổi</button>
         </div>
       </form>
     </div>
@@ -134,15 +136,15 @@
   <div class="modal-overlay confirm-dialog" id="deleteModal">
     <div class="modal">
       <div class="modal-header">
-        <h3>⚠️ Xác nhận xóa</h3>
-        <button class="modal-close" onclick="closeDeleteModal()">✕</button>
+        <h3><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#alert"></use></svg> Xác nhận xóa</h3>
+        <button class="modal-close" aria-label="Đóng" onclick="closeDeleteModal()"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#close"></use></svg></button>
       </div>
       <div class="modal-body">
         <div class="confirm-message" id="deleteMessage"></div>
       </div>
       <div class="modal-footer">
         <button class="btn-modal btn-cancel" onclick="closeDeleteModal()">Hủy</button>
-        <button class="btn-modal btn-confirm-delete" id="btnConfirmDelete" onclick="deleteUser()">🗑️ Xóa</button>
+        <button class="btn-modal btn-confirm-delete" id="btnConfirmDelete" onclick="deleteUser()"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#trash"></use></svg> Xóa</button>
       </div>
     </div>
   </div>
@@ -151,30 +153,30 @@
   <div class="edit-modal-overlay" id="albumEditModal" onclick="if(event.target===this)closeAlbumEditModal()">
     <div class="edit-modal">
       <h2>
-        ✏️ Chỉnh sửa Album
-        <button class="edit-modal-close" onclick="closeAlbumEditModal()">✕</button>
+        <svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#edit"></use></svg> Chỉnh sửa Album
+        <button class="edit-modal-close" aria-label="Đóng" onclick="closeAlbumEditModal()"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#close"></use></svg></button>
       </h2>
       <form id="albumEditForm">
         <input type="hidden" id="albumEditId">
         <div class="form-group">
-          <label>📝 Tiêu đề album</label>
+          <label><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#edit"></use></svg> Tiêu đề album</label>
           <input type="text" class="form-control" id="albumEditTitle" placeholder="Nhập tiêu đề..." required>
         </div>
         <div class="form-group">
-          <label>📅 Ngày hết hạn</label>
+          <label><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#calendar"></use></svg> Ngày hết hạn</label>
           <input type="datetime-local" class="form-control" id="albumEditExpires">
           <small>Để trống nếu không muốn hết hạn</small>
         </div>
         <div class="form-group">
-          <label>🔒 Mật khẩu album</label>
+          <label><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#lock"></use></svg> Mật khẩu album</label>
           <input type="text" class="form-control" id="albumEditPassword" placeholder="Để trống nếu không cần mật khẩu">
           <small>Người xem cần nhập mật khẩu để xem album</small>
         </div>
         <div style="display: flex; gap: 0.75rem; flex-wrap: wrap; margin-top: 1.5rem;">
-          <button type="submit" class="btn btn-primary btn-sm" id="btnSaveAlbum">💾 Lưu thay đổi</button>
+          <button type="submit" class="btn btn-primary btn-sm" id="btnSaveAlbum"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#save"></use></svg> Lưu thay đổi</button>
           <button type="button" class="btn btn-outline btn-sm" onclick="closeAlbumEditModal()">Hủy</button>
-          <button type="button" class="btn btn-danger btn-sm" id="albumEditRemovePassBtn" onclick="removeAlbumPassword()" style="display:none;">🔓 Xoá mật khẩu</button>
-          <button type="button" class="btn btn-outline btn-sm" id="albumEditRemoveExpireBtn" onclick="removeAlbumExpiry()" style="display:none;">♾️ Xoá hết hạn</button>
+          <button type="button" class="btn btn-danger btn-sm" id="albumEditRemovePassBtn" onclick="removeAlbumPassword()" style="display:none;"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#unlock"></use></svg> Xoá mật khẩu</button>
+          <button type="button" class="btn btn-outline btn-sm" id="albumEditRemoveExpireBtn" onclick="removeAlbumExpiry()" style="display:none;"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#infinity"></use></svg> Xoá hết hạn</button>
         </div>
       </form>
     </div>
@@ -184,20 +186,20 @@
   <div class="modal-overlay confirm-dialog" id="albumDeleteModal">
     <div class="modal">
       <div class="modal-header">
-        <h3>⚠️ Xác nhận xóa album</h3>
-        <button class="modal-close" onclick="closeAlbumDeleteModal()">✕</button>
+        <h3><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#alert"></use></svg> Xác nhận xóa album</h3>
+        <button class="modal-close" aria-label="Đóng" onclick="closeAlbumDeleteModal()"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#close"></use></svg></button>
       </div>
       <div class="modal-body">
         <div class="confirm-message" id="albumDeleteMessage"></div>
       </div>
       <div class="modal-footer">
         <button class="btn-modal btn-cancel" onclick="closeAlbumDeleteModal()">Hủy</button>
-        <button class="btn-modal btn-confirm-delete" id="btnConfirmDeleteAlbum" onclick="deleteAlbumConfirmed()">🗑️ Xóa album</button>
+        <button class="btn-modal btn-confirm-delete" id="btnConfirmDeleteAlbum" onclick="deleteAlbumConfirmed()"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#trash"></use></svg> Xóa album</button>
       </div>
     </div>
   </div>
 
-  <script src="/js/utils.js"></script>
+  <script src="/js/utils.js?v=2"></script>
   <script>
     let allUsers = [];
     let selectedUserId = null;
@@ -228,7 +230,7 @@
       document.getElementById('mainContent').style.display = 'none';
       const el = document.getElementById('errorState');
       el.style.display = 'flex';
-      el.innerHTML = `<div class="icon">${icon}</div><p>${msg}</p>`;
+      el.innerHTML = `<div class="icon">${iconHtml(icon)}</div><p>${msg}</p>`;
     }
 
     async function fetchUsers() {
@@ -237,19 +239,19 @@
       document.getElementById('errorState').style.display = 'none';
 
       let token = getToken();
-      if (!token) { showError('🔒', 'Bạn cần <a href="/login">đăng nhập lại</a> với quyền admin.'); return; }
+      if (!token) { showError('lock', 'Bạn cần <a href="/login">đăng nhập lại</a> với quyền admin.'); return; }
 
       try {
         const res = await fetch('/api/auth/admin/users', { headers: { 'Authorization': 'Bearer ' + token } });
         if (!res.ok) {
-          if (res.status === 403) showError('⛔', 'Không có quyền truy cập.<br><span style="font-size:0.9em;color:var(--text-muted)">Hãy đăng xuất và đăng nhập lại bằng tài khoản admin.</span>');
-          else if (res.status === 401) showError('⏰', 'Phiên đăng nhập hết hạn. <a href="/login">Đăng nhập lại</a>.');
-          else showError('❌', 'Lỗi không xác định. Vui lòng thử lại sau.');
+          if (res.status === 403) showError('alert', 'Không có quyền truy cập.<br><span style="font-size:0.9em;color:var(--text-muted)">Hãy đăng xuất và đăng nhập lại bằng tài khoản admin.</span>');
+          else if (res.status === 401) showError('clock', 'Phiên đăng nhập hết hạn. <a href="/login">Đăng nhập lại</a>.');
+          else showError('alert', 'Lỗi không xác định. Vui lòng thử lại sau.');
           return;
         }
         const data = await res.json();
         allUsers = data.users || [];
-        if (!allUsers.length) { showError('👥', 'Không có thành viên nào.'); return; }
+        if (!allUsers.length) { showError('users', 'Không có thành viên nào.'); return; }
 
         // Sort: admin first, then user
         allUsers.sort((a, b) => {
@@ -268,7 +270,7 @@
         // Auto-select first user
         if (allUsers.length > 0) selectUser(allUsers[0].id || allUsers[0].username);
       } catch (err) {
-        showError('📡', 'Lỗi kết nối server. Vui lòng thử lại.');
+        showError('alert', 'Lỗi kết nối server. Vui lòng thử lại.');
       }
     }
 
@@ -294,7 +296,7 @@
         const roleClass = u.role === 'admin' ? 'role-admin' : 'role-user';
         const isSuperAdmin = u.email === 'nguyenluyen@nsg.edu.vn';
         const isGuest = u.id === 'guest_khach' || u.username === 'khach';
-        const roleIcon = isSuperAdmin ? '🔱' : (u.role === 'admin' ? '👑' : (isGuest ? '👤' : '👤'));
+        const roleIcon = iconHtml(u.role === 'admin' ? 'shield' : 'user');
         const albumNum = u.albums ? u.albums.length : 0;
 
         html += `<div class="user-item${isActive ? ' active' : ''}" onclick="selectUser('${uid}')" data-uid="${uid}">
@@ -304,7 +306,7 @@
             <div class="user-email">${u.email || '—'}</div>
           </div>
           <div class="user-meta">
-            <span class="role-badge ${roleClass}">${roleIcon}</span>
+            <span class="role-badge ${roleClass}" role="img" aria-label="${isSuperAdmin ? 'Super Admin' : (u.role === 'admin' ? 'Quản trị viên' : 'Thành viên')}">${roleIcon}</span>
             <span class="album-count">${albumNum} album</span>
           </div>
         </div>`;
@@ -341,7 +343,7 @@
 
       const roleEl = document.getElementById('selectedUserRole');
       roleEl.className = 'role-badge selected-user-role ' + (user.role === 'admin' ? 'role-admin' : 'role-user');
-      roleEl.textContent = user.role === 'admin' ? '👑 Admin' : '👤 Thành viên';
+      setIconLabel(roleEl, user.role === 'admin' ? 'shield' : 'user', user.role === 'admin' ? 'Admin' : 'Thành viên');
 
       // Show action buttons
       document.getElementById('userActions').style.display = 'flex';
@@ -375,7 +377,7 @@
       if (!albums.length) {
         const q = document.getElementById('albumSearch').value.trim();
         const msg = q ? 'Không tìm thấy album nào khớp' : 'Thành viên này chưa có album nào';
-        content.innerHTML = `<div class="panel-empty"><div class="icon">${q ? '🔍' : '📭'}</div><p>${msg}</p></div>`;
+        content.innerHTML = `<div class="panel-empty"><div class="icon">${iconHtml(q ? 'search' : 'folder')}</div><p>${msg}</p></div>`;
         return;
       }
 
@@ -387,21 +389,21 @@
       let html = '<div class="album-grid-wrapper"><div class="album-grid">';
       for (const a of pageAlbums) {
         html += `<div class="album-card">
-          <div class="album-card-icon">📸</div>
+          <div class="album-card-icon"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#image"></use></svg></div>
           <div class="album-card-title"><a href="/album/${a.id}" target="_blank">${escapeHtmlUtil(a.title)}</a></div>
           <div class="album-card-meta">
-            ${a.photo_count != null ? `<span>📷 ${a.photo_count} ảnh</span>` : ''}
-            <span>📅 ${formatDate(a.created_at)}</span>
+            ${a.photo_count != null ? `<span><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#image"></use></svg> ${a.photo_count} ảnh</span>` : ''}
+            <span><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#calendar"></use></svg> ${formatDate(a.created_at)}</span>
           </div>
           <div class="album-card-badges">
-            ${a.password ? '<span class="badge badge-orange">🔒 Có mật khẩu</span>' : ''}
-            ${a.expires_at ? `<span class="badge badge-red">⏰ Hết hạn: ${formatDate(a.expires_at)}</span>` : '<span class="badge badge-green">♾️ Không hết hạn</span>'}
+            ${a.password ? '<span class="badge badge-orange"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#lock"></use></svg> Có mật khẩu</span>' : ''}
+            ${a.expires_at ? `<span class="badge badge-red"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#clock"></use></svg> Hết hạn: ${formatDate(a.expires_at)}</span>` : '<span class="badge badge-green"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#infinity"></use></svg> Không hết hạn</span>'}
           </div>
           <div class="album-card-actions">
-            <a href="/album/${a.id}" target="_blank" class="btn-action btn-view">↗ Xem</a>
-            <button class="btn-action btn-edit-action" onclick="openAlbumEditModal('${a.id}')">✏️ Sửa</button>
-            <button class="btn-action btn-link-action" onclick="copyToClipboard(window.location.origin + '/album/${a.id}')">🔗 Link</button>
-            <button class="btn-action btn-delete-action" onclick="confirmDeleteAlbum('${a.id}')">🗑️ Xóa</button>
+            <a href="/album/${a.id}" target="_blank" class="btn-action btn-view"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#share"></use></svg> Xem</a>
+            <button class="btn-action btn-edit-action" onclick="openAlbumEditModal('${a.id}')"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#edit"></use></svg> Sửa</button>
+            <button class="btn-action btn-link-action" onclick="copyToClipboard(window.location.origin + '/album/${a.id}')"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#link"></use></svg> Link</button>
+            <button class="btn-action btn-delete-action" onclick="confirmDeleteAlbum('${a.id}')"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#trash"></use></svg> Xóa</button>
           </div>
         </div>`;
       }
@@ -411,7 +413,7 @@
       if (totalPages > 1) {
         html += '<div class="pagination">';
         html += `<button onclick="albumGoToPage(1)" ${albumCurrentPage === 1 ? 'disabled' : ''}>«</button>`;
-        html += `<button onclick="albumGoToPage(${albumCurrentPage - 1})" ${albumCurrentPage === 1 ? 'disabled' : ''}>‹</button>`;
+        html += `<button onclick="albumGoToPage(${albumCurrentPage - 1})" ${albumCurrentPage === 1 ? 'disabled' : ''}><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#left"></use></svg></button>`;
         const maxButtons = 5;
         let startPage = Math.max(1, albumCurrentPage - Math.floor(maxButtons / 2));
         let endPage = Math.min(totalPages, startPage + maxButtons - 1);
@@ -419,7 +421,7 @@
         for (let i = startPage; i <= endPage; i++) {
           html += `<button onclick="albumGoToPage(${i})" class="${i === albumCurrentPage ? 'active' : ''}">${i}</button>`;
         }
-        html += `<button onclick="albumGoToPage(${albumCurrentPage + 1})" ${albumCurrentPage === totalPages ? 'disabled' : ''}>›</button>`;
+        html += `<button onclick="albumGoToPage(${albumCurrentPage + 1})" ${albumCurrentPage === totalPages ? 'disabled' : ''}><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#right"></use></svg></button>`;
         html += `<button onclick="albumGoToPage(${totalPages})" ${albumCurrentPage === totalPages ? 'disabled' : ''}>»</button>`;
         html += `<span class="page-info">${albums.length} albums</span>`;
         html += '</div>';
@@ -561,7 +563,7 @@
       if (!albumToDelete) return;
       const btn = document.getElementById('btnConfirmDeleteAlbum');
       btn.disabled = true;
-      btn.textContent = '⏳ Đang xóa...';
+      setIconLabel(btn, 'clock', 'Đang xóa...');
 
       try {
         const token = getToken();
@@ -574,7 +576,7 @@
           showToast(data.error || 'Lỗi khi xóa album', 'error');
           return;
         }
-        showToast('Đã xóa album ✅', 'success');
+        showToast('Đã xóa album', 'success');
         closeAlbumDeleteModal();
         await fetchUsers();
         if (selectedUserId) selectUser(selectedUserId);
@@ -582,7 +584,7 @@
         showToast('Lỗi kết nối server', 'error');
       } finally {
         btn.disabled = false;
-        btn.textContent = '🗑️ Xóa album';
+        setIconLabel(btn, 'trash', 'Xóa album');
       }
     }
 
@@ -626,7 +628,7 @@
 
       const btn = document.getElementById('btnSaveUser');
       btn.disabled = true;
-      btn.textContent = '⏳ Đang lưu...';
+      setIconLabel(btn, 'clock', 'Đang lưu...');
 
       try {
         const token = getToken();
@@ -643,7 +645,7 @@
           showToast(data.error || 'Lỗi khi cập nhật', 'error');
           return;
         }
-        showToast('Cập nhật thành công! ✅', 'success');
+        showToast('Cập nhật thành công!', 'success');
         closeEditModal();
         await fetchUsers();
         // Re-select the user
@@ -652,7 +654,7 @@
         showToast('Lỗi kết nối server', 'error');
       } finally {
         btn.disabled = false;
-        btn.textContent = '💾 Lưu thay đổi';
+        setIconLabel(btn, 'save', 'Lưu thay đổi');
       }
     }
 
@@ -675,7 +677,7 @@
 
       const btn = document.getElementById('btnConfirmDelete');
       btn.disabled = true;
-      btn.textContent = '⏳ Đang xóa...';
+      setIconLabel(btn, 'clock', 'Đang xóa...');
 
       try {
         const token = getToken();
@@ -688,7 +690,7 @@
           showToast(data.error || 'Lỗi khi xóa user', 'error');
           return;
         }
-        showToast(`Đã xóa user ${user.username} ✅`, 'success');
+        showToast(`Đã xóa user ${user.username}`, 'success');
         closeDeleteModal();
         selectedUserId = null;
         document.getElementById('userActions').style.display = 'none';
@@ -697,7 +699,7 @@
         showToast('Lỗi kết nối server', 'error');
       } finally {
         btn.disabled = false;
-        btn.textContent = '🗑️ Xóa';
+        setIconLabel(btn, 'trash', 'Xóa');
       }
     }
 

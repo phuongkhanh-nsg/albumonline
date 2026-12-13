@@ -1,0 +1,159 @@
+.ui-icon {
+  display: inline-block;
+  width: 1.15em;
+  height: 1.15em;
+  flex: 0 0 auto;
+  vertical-align: -.2em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.btn, .btn-action, .btn-modal, .preset-btn, .pagination button {
+  justify-content: center;
+  font-family: inherit;
+  font-weight: 650;
+  line-height: 1.25;
+  transition: background-color .18s ease, color .18s ease, border-color .18s ease, box-shadow .18s ease;
+}
+
+.btn {
+  min-height: 42px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  padding: 10px 20px;
+  box-shadow: none;
+}
+
+.btn-sm {
+  min-height: 36px;
+  padding: 7px 13px;
+}
+
+.btn-primary, .btn-success, .btn-warning, .btn-danger {
+  background-image: none;
+  box-shadow: none;
+}
+
+.btn-primary { background-color: #b94f40; color: #fff; }
+.btn-success { background-color: #18764f; color: #fff; }
+.btn-warning { background-color: #92610c; color: #fff; }
+.btn-danger { background-color: #b93939; color: #fff; }
+.btn-outline { background: #fff; color: #374151; border-color: #d7dce2; }
+
+.btn-primary:hover, .btn-success:hover, .btn-warning:hover, .btn-danger:hover {
+  filter: brightness(.92);
+  color: #fff;
+  transform: none;
+  box-shadow: none;
+  text-decoration: none;
+}
+
+.btn-outline:hover {
+  background: #f9f4f2;
+  border-color: #bd7769;
+  color: #963f33;
+}
+
+.btn:disabled, .btn-action:disabled, .btn-modal:disabled, .preset-btn:disabled {
+  opacity: .55;
+  filter: none;
+  cursor: not-allowed;
+}
+
+.btn-action, .admin-page .btn-action, .admin-page .album-card-actions .btn-action {
+  min-height: 34px;
+  gap: 6px;
+  padding: 7px 11px;
+  border-radius: 8px;
+  font-size: .78rem;
+  background: #f5f6f7;
+  border: 1px solid #e1e4e6;
+  color: #46505a;
+  text-decoration: none;
+}
+
+.btn-action:hover, .admin-page .btn-action:hover {
+  background: #eceff0;
+  border-color: #cbd2d5;
+  color: #25302c;
+  transform: none;
+  text-decoration: none;
+}
+
+.btn-delete-action, .admin-page .btn-delete-action {
+  color: #a73535;
+  background: #fff5f4;
+  border-color: #f1d8d5;
+}
+
+.btn-delete-action:hover, .admin-page .btn-delete-action:hover {
+  color: #8c2525;
+  background: #fce8e6;
+}
+
+.preset-btn, .pagination button {
+  border-radius: 9px;
+}
+
+.navbar-toggle, .modal-close, .edit-modal-close {
+  align-items: center;
+  justify-content: center;
+}
+
+.navbar-toggle .ui-icon, .modal-close .ui-icon, .edit-modal-close .ui-icon {
+  width: 1.2em;
+  height: 1.2em;
+}
+
+.navbar-brand .ui-icon {
+  width: 1.5em;
+  height: 1.5em;
+  color: #b94f40;
+}
+
+.feature-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 20px;
+  background: #f9eeeb;
+  color: #a84c3c;
+  font-size: 1.6rem;
+}
+
+.icon .ui-icon, .album-card-icon .ui-icon {
+  width: 1em;
+  height: 1em;
+}
+
+.lightbox button .ui-icon, .slide-nav-btn .ui-icon,
+.photo-download-btn .ui-icon, .scroll-to-top .ui-icon {
+  width: 20px;
+  height: 20px;
+}
+
+.step-number {
+  font-size: 1.05rem;
+  font-weight: 750;
+  letter-spacing: .04em;
+}
+
+.album-card-meta .ui-icon, .badge .ui-icon, .stat-chip .ui-icon {
+  margin-right: .25em;
+}
+
+button:focus-visible, a:focus-visible {
+  outline: 3px solid #d88a6e;
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn, .btn-action, .btn-modal, .preset-btn, .pagination button {
+    transition: none;
+  }
+}

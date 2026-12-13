@@ -5,14 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Đăng ký - AlbumOnline</title>
   <link rel="stylesheet" href="/css/style.css">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📸</text></svg>">
+  <link rel="icon" href="/css/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/ui.css">
 </head>
 <body>
   <nav class="navbar">
     <a href="/" class="navbar-brand" style="font-size:1.2rem;gap:6px;">
-      <span style="font-size:1.3em;">📸</span> <span>ALBUM NSG</span>
+      <span style="font-size:1.3em;"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#image"></use></svg></span> <span>ALBUM NSG</span>
     </a>
-    <button class="navbar-toggle" aria-label="Mở menu" onclick="toggleNavbarMenu()">☰</button>
+    <button class="navbar-toggle" aria-label="Mở menu" onclick="toggleNavbarMenu()"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#menu"></use></svg></button>
     <div class="navbar-overlay" id="navbarOverlay" onclick="closeNavbarMenu()"></div>
     <div class="navbar-links" id="navbarLinks">
       <a href="/">Trang chủ</a>
@@ -25,40 +26,40 @@
 
   <div class="container" style="padding-top: 4rem; padding-bottom: 3rem;">
     <div class="section-title">
-      <h2>📝 Đăng ký tài khoản</h2>
+      <h2><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#edit"></use></svg> Đăng ký tài khoản</h2>
       <p>Tạo tài khoản để quản lý album dễ dàng hơn</p>
     </div>
 
     <div class="card auth-card" style="max-width: 480px; margin: 0 auto;">
       <form id="registerForm">
         <div class="form-group">
-          <label>👤 Tên đăng nhập *</label>
+          <label><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#user"></use></svg> Tên đăng nhập *</label>
           <input type="text" class="form-control" id="username" placeholder="VD: nguyenvana" required autocomplete="username" minlength="3" maxlength="30" pattern="[a-zA-Z0-9_]+">
           <small>Chỉ chứa chữ cái, số và dấu gạch dưới (3-30 ký tự)</small>
         </div>
 
         <div class="form-group">
-          <label>📧 Email *</label>
+          <label><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#mail"></use></svg> Email *</label>
           <input type="email" class="form-control" id="email" placeholder="VD: email@gmail.com" required autocomplete="email">
         </div>
 
         <div class="form-group">
-          <label>😊 Tên hiển thị</label>
+          <label><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#user"></use></svg> Tên hiển thị</label>
           <input type="text" class="form-control" id="displayName" placeholder="VD: Nguyễn Văn A" autocomplete="name">
         </div>
 
         <div class="form-group">
-          <label>🔒 Mật khẩu *</label>
+          <label><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#lock"></use></svg> Mật khẩu *</label>
           <input type="password" class="form-control" id="password" placeholder="Ít nhất 6 ký tự" required minlength="6" autocomplete="new-password">
         </div>
 
         <div class="form-group">
-          <label>🔒 Xác nhận mật khẩu *</label>
+          <label><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#lock"></use></svg> Xác nhận mật khẩu *</label>
           <input type="password" class="form-control" id="confirmPassword" placeholder="Nhập lại mật khẩu" required autocomplete="new-password">
         </div>
 
         <button type="submit" class="btn btn-primary" style="width: 100%;" id="submitBtn">
-          🚀 Đăng ký
+          <svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#share"></use></svg> Đăng ký
         </button>
       </form>
 
@@ -83,7 +84,7 @@
     <p>© 2026 Album NSG - Chia sẻ Album ảnh từ Google Drive - <a href="https://rongcon.net" target="_blank">Tùy chỉnh bởi Rồng Con HG</a></p>
   </footer>
 
-  <script src="/js/utils.js"></script>
+  <script src="/js/utils.js?v=2"></script>
   <script>
     if (isLoggedIn()) window.location.href = '/manage';
 
@@ -100,7 +101,7 @@
 
       const btn = document.getElementById('submitBtn');
       btn.disabled = true;
-      btn.textContent = '⏳ Đang đăng ký...';
+      setIconLabel(btn, 'clock', 'Đang đăng ký...');
 
       try {
         const data = await api('/api/auth/register', {
@@ -120,7 +121,7 @@
       } catch (err) {
         showToast(err.message, 'error');
         btn.disabled = false;
-        btn.textContent = '🚀 Đăng ký';
+        setIconLabel(btn, 'share', 'Đăng ký');
       }
     });
   </script>

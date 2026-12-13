@@ -5,14 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Đăng nhập - AlbumOnline</title>
   <link rel="stylesheet" href="/css/style.css">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📸</text></svg>">
+  <link rel="icon" href="/css/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/ui.css">
 </head>
 <body>
   <nav class="navbar">
     <a href="/" class="navbar-brand" style="font-size:1.2rem;gap:6px;">
-      <span style="font-size:1.3em;">📸</span> <span>ALBUM NSG</span>
+      <span style="font-size:1.3em;"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#image"></use></svg></span> <span>ALBUM NSG</span>
     </a>
-    <button class="navbar-toggle" aria-label="Mở menu" onclick="toggleNavbarMenu()">☰</button>
+    <button class="navbar-toggle" aria-label="Mở menu" onclick="toggleNavbarMenu()"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#menu"></use></svg></button>
     <div class="navbar-overlay" id="navbarOverlay" onclick="closeNavbarMenu()"></div>
     <div class="navbar-links" id="navbarLinks">
       <a href="/">Trang chủ</a>
@@ -25,28 +26,28 @@
 
   <div class="container" style="padding-top: 4rem; padding-bottom: 3rem;">
     <div class="section-title">
-      <h2>🔑 Đăng nhập</h2>
+      <h2><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#key"></use></svg> Đăng nhập</h2>
       <p>Đăng nhập để quản lý album của bạn</p>
     </div>
 
     <div class="card auth-card" style="max-width: 480px; margin: 0 auto;">
       <form id="loginForm">
         <div class="form-group">
-          <label>👤 Tên đăng nhập hoặc Email</label>
+          <label><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#user"></use></svg> Tên đăng nhập hoặc Email</label>
           <input type="text" class="form-control" id="username" placeholder="Nhập tên đăng nhập hoặc email..." required autocomplete="username">
         </div>
 
         <div class="form-group">
-          <label>🔒 Mật khẩu</label>
+          <label><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#lock"></use></svg> Mật khẩu</label>
           <input type="password" class="form-control" id="password" placeholder="Nhập mật khẩu..." required autocomplete="current-password">
         </div>
 
         <div style="text-align: right; margin-bottom: 1rem;">
-          <a href="/forgot-password" style="font-size: 0.9rem; color: var(--text-muted);">🔑 Quên mật khẩu?</a>
+          <a href="/forgot-password" style="font-size: 0.9rem; color: var(--text-muted);"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#key"></use></svg> Quên mật khẩu?</a>
         </div>
 
         <button type="submit" class="btn btn-primary" style="width: 100%;" id="submitBtn">
-          🚀 Đăng nhập
+          <svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#share"></use></svg> Đăng nhập
         </button>
       </form>
 
@@ -71,7 +72,7 @@
     <p>© 2026 Album NSG - Chia sẻ Album ảnh từ Google Drive - <a href="https://rongcon.net" target="_blank">Tùy chỉnh bởi Rồng Con HG</a></p>
   </footer>
 
-  <script src="/js/utils.js"></script>
+  <script src="/js/utils.js?v=2"></script>
   <script>
     // Handle Google OAuth callback
     const params = new URLSearchParams(window.location.search);
@@ -96,7 +97,7 @@
       e.preventDefault();
       const btn = document.getElementById('submitBtn');
       btn.disabled = true;
-      btn.textContent = '⏳ Đang đăng nhập...';
+      setIconLabel(btn, 'clock', 'Đang đăng nhập...');
 
       try {
         const data = await api('/api/auth/login', {
@@ -114,7 +115,7 @@
       } catch (err) {
         showToast(err.message, 'error');
         btn.disabled = false;
-        btn.textContent = '🚀 Đăng nhập';
+        setIconLabel(btn, 'share', 'Đăng nhập');
       }
     });
   </script>

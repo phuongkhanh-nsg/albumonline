@@ -61,6 +61,9 @@ albumonline/
 │   ├── css/
 │   │   ├── style.css    # CSS chính
 │   │   ├── album.css    # Giao diện trang xem album
+│   │   ├── ui.css       # Nút bấm và biểu tượng dùng chung
+│   │   ├── icons.svg    # Bộ biểu tượng SVG
+│   │   ├── favicon.svg  # Biểu tượng website
 │   │   └── admin.css    # CSS cho trang admin/manage
 │   ├── js/
 │   │   └── utils.js     # Shared utilities (API, auth, navbar, toast...)
