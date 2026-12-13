@@ -7,7 +7,7 @@
 ## Tính năng
 
 - 🔗 Tạo album từ link Google Drive folder
-- 🖼️ Gallery responsive với lightbox xem ảnh lớn
+- 🖼️ Gallery responsive với các chế độ lưới, ảnh lớn, tự nhiên và trình chiếu; lightbox hỗ trợ bàn phím và vuốt
 - ✅ Chế độ lọc/chọn ảnh cho khách hàng
 - 📥 Tải ảnh đã chọn dưới dạng ZIP
 - 🔒 Bảo mật album bằng mật khẩu
@@ -60,6 +60,7 @@ albumonline/
 ├── public/              # Frontend tĩnh
 │   ├── css/
 │   │   ├── style.css    # CSS chính
+│   │   ├── album.css    # Giao diện trang xem album
 │   │   └── admin.css    # CSS cho trang admin/manage
 │   ├── js/
 │   │   └── utils.js     # Shared utilities (API, auth, navbar, toast...)
