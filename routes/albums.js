@@ -393,6 +393,7 @@ router.get('/:id/selection-submissions', requireAuth, async (req, res) => {
       WHERE album_id = ? ORDER BY submitted_at DESC
     `).all(req.params.id);
     const submissions = rows.map(row => ({
+      selection_id: crypto.createHash('sha256').update(`${req.params.id}\0${row.client_id}\0${row.revision}`).digest('hex'),
       client_name: row.client_name, photos: JSON.parse(row.photos), submitted_at: row.submitted_at,
     }));
     for (const row of rows) {
@@ -407,6 +408,59 @@ router.get('/:id/selection-submissions', requireAuth, async (req, res) => {
   } catch (err) {
     console.error('Get submitted selections error:', err);
     res.status(500).json({ error: 'Không thể tải danh sách ảnh đã gửi' });
+  }
+});
+
+router.post('/:id/selection-submissions/:selectionId/download', requireAuth, async (req, res) => {
+  let archive;
+  try {
+    const album = await db.prepare('SELECT user_id FROM albums WHERE id = ?').get(req.params.id);
+    if (!album) return res.status(404).json({ error: 'Album không tồn tại' });
+    if (album.user_id !== req.user.id && req.user.role !== 'admin') {
+      return res.status(403).json({ error: 'Không có quyền tải danh sách này' });
+    }
+    const rows = await db.prepare('SELECT client_id, photos, revision FROM selection_submissions WHERE album_id = ?').all(req.params.id);
+    const row = rows.find(item =>
+      crypto.createHash('sha256').update(`${req.params.id}\0${item.client_id}\0${item.revision}`).digest('hex') === req.params.selectionId
+    );
+    if (!row) return res.status(404).json({ error: 'Danh sách đã thay đổi hoặc không còn tồn tại. Vui lòng mở lại danh sách.' });
+    const photos = JSON.parse(row.photos);
+    if (!photos.length) return res.status(400).json({ error: 'Danh sách không có ảnh' });
+
+    const usedNames = new Set();
+    for (const [index, photo] of photos.entries()) {
+      const response = await fetch(`https://drive.google.com/uc?export=download&id=${encodeURIComponent(photo.drive_file_id)}`);
+      if (!response.ok || /text\/html/i.test(response.headers.get('content-type') || '')) {
+        response.body?.destroy();
+        throw new Error(`Không thể tải ảnh ${photo.name || photo.drive_file_id} từ Google Drive`);
+      }
+      if (!archive) {
+        res.setHeader('Content-Type', 'application/zip');
+        res.setHeader('Content-Disposition', 'attachment; filename="anh-khach-chon.zip"');
+        archive = archiver('zip', { zlib: { level: 1 } });
+        archive.on('error', error => res.destroy(error));
+        archive.pipe(res);
+      }
+      const originalName = String(photo.name || `anh-${index + 1}`).replace(/[\\/\x00-\x1f]/g, '_');
+      let name = originalName;
+      let suffix = 2;
+      while (usedNames.has(name)) name = `${suffix++}-${originalName}`;
+      usedNames.add(name);
+      await new Promise((resolve, reject) => {
+        const onError = error => { archive.off('entry', onEntry); reject(error); };
+        const onEntry = () => { response.body.off('error', onError); archive.off('error', onError); resolve(); };
+        response.body.once('error', onError);
+        archive.once('error', onError);
+        archive.once('entry', onEntry);
+        archive.append(response.body, { name });
+      });
+    }
+    await archive.finalize();
+  } catch (err) {
+    console.error('Download submitted selections error:', err);
+    if (archive) archive.abort();
+    if (res.headersSent) return res.destroy(err);
+    res.status(502).json({ error: 'Không thể tải đầy đủ ảnh gốc từ Google Drive. Hãy kiểm tra quyền truy cập và thử lại.' });
   }
 });
 

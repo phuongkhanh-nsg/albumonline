@@ -34,9 +34,9 @@
 
 Toàn bộ giao diện dùng Be Vietnam Pro từ Google Fonts; khi không tải được phông, trình duyệt dùng phông dự phòng.
 
-Mỗi trình duyệt lưu lựa chọn riêng trên thiết bị. Khách nhập tên và bấm **Gửi ảnh đã chọn**; nếu thay đổi lựa chọn, cần gửi lại. Chủ album đăng nhập, vào **Quản lý → Ảnh khách chọn** để xem danh sách. Mở ảnh gốc cần quyền truy cập Google Drive tương ứng. Xóa dữ liệu trình duyệt sẽ tạo danh tính lựa chọn mới.
+Mỗi trình duyệt lưu lựa chọn riêng trên thiết bị. Khách nhập tên và bấm **Gửi ảnh đã chọn**; nếu thay đổi lựa chọn, cần gửi lại. Chủ album đăng nhập, vào **Quản lý → Ảnh khách chọn** để duyệt từng khách và xem ảnh theo trang, xuất tên ảnh ra file TXT hoặc tải ảnh gốc của từng khách thành ZIP. Ảnh xem trước cần quyền truy cập Google Drive tương ứng; tải ZIP cần các file có thể tải công khai từ Drive. Nếu Drive từ chối hoặc yêu cầu xác nhận tải file lớn, thao tác tải ZIP sẽ báo lỗi. Xóa dữ liệu trình duyệt sẽ tạo danh tính lựa chọn mới.
 
-Chuông thông báo trong ứng dụng hiển thị các danh sách chưa đọc theo album và cập nhật khoảng mỗi phút khi trang đang mở. Mở danh sách khách chọn sẽ đánh dấu các danh sách đã hiển thị là đã đọc; khi khách gửi lại, thông báo mới sẽ xuất hiện.
+Chuông thông báo trong ứng dụng hiển thị các danh sách chưa đọc theo album và cập nhật khoảng mỗi phút khi trang đang mở. Mở mục ảnh khách chọn sẽ đánh dấu các danh sách của album là đã đọc; khi khách gửi lại, thông báo mới sẽ xuất hiện.
 
 ## Cài đặt Local
 

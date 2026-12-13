@@ -3,8 +3,11 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const crypto = require('node:crypto');
+const { PassThrough, Readable } = require('node:stream');
+const { inflateRawSync } = require('node:zlib');
 
-function setup() {
+function setup(fetch = () => {}) {
   const handlers = {};
   const drafts = new Map();
   const saved = new Map();
@@ -40,9 +43,9 @@ function setup() {
   };
   const modules = {
     express: { Router: () => router },
-    'node-fetch': () => {},
-    archiver: () => {},
-    crypto: {},
+    'node-fetch': fetch,
+    archiver: require('archiver'),
+    crypto,
     '../db/database': db,
     '../services/driveService': {},
     '../middleware/auth': { optionalAuth: () => {}, requireAuth },
@@ -51,9 +54,8 @@ function setup() {
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../routes/albums.js'), 'utf8'), {
     require: name => modules[name], module, console, process,
   });
-  async function call(route, { body = {}, user } = {}) {
-    const response = { statusCode: 200, status(code) { this.statusCode = code; return this; }, json(value) { this.body = value; return this; } };
-    await handlers[route].at(-1)({ params: { id: 'album' }, body, user }, response);
+  async function call(route, { body = {}, user, selectionId, response = { statusCode: 200, status(code) { this.statusCode = code; return this; }, json(value) { this.body = value; return this; } } } = {}) {
+    await handlers[route].at(-1)({ params: { id: 'album', selectionId }, body, user }, response);
     return response;
   }
   return { handlers, requireAuth, drafts, saved, call };
@@ -109,6 +111,80 @@ test('submitting requires a name and a nonempty selection; only owner or admin c
     assert.equal(result.statusCode, 200);
     assert.equal(result.body[0].photos[0].drive_file_id, 'a');
   }
+});
+
+test('download uses the submitted snapshot, preserves duplicate filenames and checks authorization', async () => {
+  const requested = [];
+  const { drafts, call } = setup(async url => {
+    requested.push(url);
+    return { ok: true, headers: { get: () => 'application/octet-stream' }, body: Readable.from([url.includes('id=a') ? 'first' : 'second']) };
+  });
+  const owner = { id: 'owner', role: 'user' };
+  drafts.set('device1', [{ drive_file_id: 'a', name: 'same.jpg' }, { drive_file_id: 'b', name: 'same.jpg' }]);
+  await call('post /:id/selection-submissions', { body: { clientId: 'device1', clientName: 'Lan' } });
+  drafts.set('device1', [{ drive_file_id: 'c', name: 'new.jpg' }]);
+  const selectionId = (await call('get /:id/selection-submissions', { user: owner })).body[0].selection_id;
+  const route = 'post /:id/selection-submissions/:selectionId/download';
+  assert.equal((await call(route, { user: { id: 'other', role: 'user' }, selectionId })).statusCode, 403);
+  assert.equal((await call(route, { user: owner, selectionId: 'missing' })).statusCode, 404);
+  assert.equal(requested.length, 0);
+
+  const response = new PassThrough();
+  response.setHeader = () => {};
+  const chunks = [];
+  response.on('data', chunk => chunks.push(chunk));
+  const ended = new Promise((resolve, reject) => { response.on('end', resolve); response.on('error', reject); });
+  await call(route, { user: owner, selectionId, response });
+  await ended;
+  const zip = Buffer.concat(chunks);
+  const entries = [];
+  for (let offset = 0; offset < zip.length - 46; offset++) {
+    if (zip.readUInt32LE(offset) !== 0x02014b50) continue;
+    const compressedSize = zip.readUInt32LE(offset + 20);
+    const nameLength = zip.readUInt16LE(offset + 28);
+    const localOffset = zip.readUInt32LE(offset + 42);
+    const localNameLength = zip.readUInt16LE(localOffset + 26);
+    const localExtraLength = zip.readUInt16LE(localOffset + 28);
+    const dataOffset = localOffset + 30 + localNameLength + localExtraLength;
+    entries.push([zip.toString('utf8', offset + 46, offset + 46 + nameLength), inflateRawSync(zip.subarray(dataOffset, dataOffset + compressedSize)).toString()]);
+  }
+  assert.deepEqual(entries, [['same.jpg', 'first'], ['2-same.jpg', 'second']]);
+  assert.equal(requested.length, 2);
+  await call('post /:id/selection-submissions', { body: { clientId: 'device1', clientName: 'Lan' } });
+  assert.equal((await call(route, { user: owner, selectionId })).statusCode, 404);
+  assert.equal(requested.length, 2);
+});
+
+test('download reports Drive permission or confirmation pages as errors', async () => {
+  const { drafts, call } = setup(async () => ({
+    ok: true, headers: { get: () => 'text/html; charset=utf-8' }, body: Readable.from(['confirmation']),
+  }));
+  const owner = { id: 'owner', role: 'user' };
+  drafts.set('device1', [{ drive_file_id: 'a', name: 'a.jpg' }]);
+  await call('post /:id/selection-submissions', { body: { clientId: 'device1', clientName: 'Lan' } });
+  const selectionId = (await call('get /:id/selection-submissions', { user: owner })).body[0].selection_id;
+  const result = await call('post /:id/selection-submissions/:selectionId/download', { user: owner, selectionId });
+  assert.equal(result.statusCode, 502);
+  assert.match(result.body.error, /Google Drive/);
+});
+
+test('download aborts instead of completing a partial ZIP when a later file fails', async () => {
+  let count = 0;
+  const { drafts, call } = setup(async () => ++count === 1
+    ? { ok: true, headers: { get: () => 'image/jpeg' }, body: Readable.from(['first']) }
+    : { ok: false, headers: { get: () => 'text/html' }, body: Readable.from(['denied']) });
+  const owner = { id: 'owner', role: 'user' };
+  drafts.set('device1', [{ drive_file_id: 'a', name: 'a.jpg' }, { drive_file_id: 'b', name: 'b.jpg' }]);
+  await call('post /:id/selection-submissions', { body: { clientId: 'device1', clientName: 'Lan' } });
+  const selectionId = (await call('get /:id/selection-submissions', { user: owner })).body[0].selection_id;
+  const response = new PassThrough();
+  response.setHeader = () => {};
+  response.headersSent = true;
+  response.resume();
+  const error = new Promise(resolve => response.once('error', resolve));
+  await call('post /:id/selection-submissions/:selectionId/download', { user: owner, selectionId, response });
+  assert.match((await error).message, /b.jpg/);
+  assert.equal(response.destroyed, true);
 });
 
 test('refresh keeps photo IDs for unchanged Drive files and removes only missing files', async () => {

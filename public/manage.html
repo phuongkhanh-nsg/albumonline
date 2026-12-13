@@ -44,12 +44,21 @@
     </div>
 
     <div class="edit-modal-overlay" id="submissionsOverlay" onclick="if(event.target===this)closeSubmissions()">
-      <div class="edit-modal" role="dialog" aria-modal="true" aria-labelledby="submissionsTitle">
+      <div class="edit-modal submissions-modal" role="dialog" aria-modal="true" aria-labelledby="submissionsTitle">
         <h2 id="submissionsTitle">Ảnh khách đã gửi
           <button class="edit-modal-close" aria-label="Đóng" onclick="closeSubmissions()"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#close"></use></svg></button>
         </h2>
         <div id="submissionsContent" aria-live="polite"></div>
       </div>
+    </div>
+
+    <div class="submission-preview" id="submissionPreview" role="dialog" aria-modal="true" aria-label="Xem ảnh đã chọn" hidden>
+      <div class="submission-preview-bar">
+        <strong id="submissionPreviewName"></strong>
+        <a id="submissionPreviewLink" class="btn btn-outline btn-sm" target="_blank" rel="noopener noreferrer">Mở trên Drive</a>
+        <button type="button" class="btn btn-outline btn-sm" onclick="closeSubmissionPreview()">Đóng</button>
+      </div>
+      <iframe id="submissionPreviewFrame" title="Xem ảnh trên Google Drive" allowfullscreen></iframe>
     </div>
 
     <div id="searchBar" class="studio-library" style="display:none;">
@@ -149,6 +158,13 @@
     let albumsData = [];
     let currentPage = 1;
     const ALBUMS_PER_PAGE = 30;
+    const SUBMISSION_PHOTOS_PER_PAGE = 24;
+    let submissionsData = [];
+    let submissionsAlbumId = '';
+    let submissionIndex = 0;
+    let submissionPhotoPage = 1;
+    let submissionsRequest = 0;
+    let submissionPreviewTrigger = null;
 
     if (!isLoggedIn()) {
       document.getElementById('loadingState').style.display = 'none';
@@ -269,32 +285,142 @@
     async function openSubmissions(albumId) {
       const overlay = document.getElementById('submissionsOverlay');
       const content = document.getElementById('submissionsContent');
+      const request = ++submissionsRequest;
+      submissionsAlbumId = albumId;
+      submissionsData = [];
+      submissionIndex = 0;
+      submissionPhotoPage = 1;
       content.textContent = 'Đang tải danh sách...';
       overlay.classList.add('active');
       try {
         const submissions = await api(`/api/albums/${encodeURIComponent(albumId)}/selection-submissions`);
+        if (request !== submissionsRequest) return;
+        submissionsData = submissions;
         refreshSelectionNotifications();
         if (!submissions.length) {
           content.textContent = 'Chưa có danh sách ảnh nào được gửi.';
           return;
         }
-        content.innerHTML = submissions.map(submission => `
-          <section class="submitted-selection">
-            <h3>${escapeHtml(submission.client_name)}</h3>
-            <p>${submission.photos.length} ảnh &middot; ${escapeHtml(formatDate(submission.submitted_at))}</p>
-            <ul>${submission.photos.map(photo => `
-              <li><a href="https://drive.google.com/open?id=${encodeURIComponent(photo.drive_file_id)}" target="_blank" rel="noopener noreferrer">${escapeHtml(photo.name || photo.drive_file_id)}</a></li>
-            `).join('')}</ul>
-          </section>
-        `).join('');
+        renderSubmission();
       } catch (err) {
-        content.textContent = err.message;
+        if (request === submissionsRequest) content.textContent = err.message;
+      }
+    }
+
+    function renderSubmission() {
+      const submission = submissionsData[submissionIndex];
+      const totalPages = Math.max(1, Math.ceil(submission.photos.length / SUBMISSION_PHOTOS_PER_PAGE));
+      const start = (submissionPhotoPage - 1) * SUBMISSION_PHOTOS_PER_PAGE;
+      document.getElementById('submissionsContent').innerHTML = `
+        <div class="submission-pager">
+          <button type="button" class="btn btn-outline btn-sm" onclick="changeSubmission(-1)" ${submissionIndex === 0 ? 'disabled' : ''}>Khách trước</button>
+          <span>Khách ${submissionIndex + 1} / ${submissionsData.length}</span>
+          <button type="button" class="btn btn-outline btn-sm" onclick="changeSubmission(1)" ${submissionIndex === submissionsData.length - 1 ? 'disabled' : ''}>Khách tiếp</button>
+        </div>
+        <section class="submitted-selection">
+          <div class="submission-heading">
+            <div><h3>${escapeHtml(submission.client_name)}</h3>
+              <p>${submission.photos.length} ảnh &middot; ${escapeHtml(formatDate(submission.submitted_at))}</p></div>
+            <div class="submission-actions">
+              <button type="button" class="btn btn-outline btn-sm" onclick="exportSubmissionNames()">Xuất tên ảnh (.txt)</button>
+              <button type="button" class="btn btn-primary btn-sm" onclick="downloadSubmission(this)">Tải ảnh (.zip)</button>
+            </div>
+          </div>
+          <div class="submission-grid">
+            ${submission.photos.slice(start, start + SUBMISSION_PHOTOS_PER_PAGE).map((photo, index) => `
+              <button type="button" class="submission-photo" onclick="previewSubmissionPhoto(${start + index})" aria-label="Xem ${escapeAttribute(photo.name || photo.drive_file_id)}">
+                <img src="https://drive.google.com/thumbnail?id=${encodeURIComponent(photo.drive_file_id)}&amp;sz=w400" alt="" loading="lazy" onerror="this.hidden=true;this.nextElementSibling.hidden=false">
+                <span class="submission-photo-placeholder" hidden>Không tải được ảnh xem trước</span>
+                <span class="submission-photo-name">${escapeHtml(photo.name || photo.drive_file_id)}</span>
+              </button>`).join('')}
+          </div>
+          <div class="submission-pager">
+            <button type="button" class="btn btn-outline btn-sm" onclick="changeSubmissionPhotoPage(-1)" ${submissionPhotoPage === 1 ? 'disabled' : ''}>Trang trước</button>
+            <span>Trang ${submissionPhotoPage} / ${totalPages}</span>
+            <button type="button" class="btn btn-outline btn-sm" onclick="changeSubmissionPhotoPage(1)" ${submissionPhotoPage === totalPages ? 'disabled' : ''}>Trang tiếp</button>
+          </div>
+        </section>`;
+    }
+
+    function changeSubmission(direction) {
+      submissionIndex += direction;
+      submissionPhotoPage = 1;
+      renderSubmission();
+    }
+
+    function changeSubmissionPhotoPage(direction) {
+      submissionPhotoPage += direction;
+      renderSubmission();
+    }
+
+    function previewSubmissionPhoto(index) {
+      const photo = submissionsData[submissionIndex].photos[index];
+      submissionPreviewTrigger = document.activeElement;
+      document.getElementById('submissionPreviewName').textContent = photo.name || photo.drive_file_id;
+      document.getElementById('submissionPreviewFrame').src = `https://drive.google.com/file/d/${encodeURIComponent(photo.drive_file_id)}/preview`;
+      document.getElementById('submissionPreviewLink').href = `https://drive.google.com/open?id=${encodeURIComponent(photo.drive_file_id)}`;
+      const preview = document.getElementById('submissionPreview');
+      preview.hidden = false;
+      preview.querySelector('button').focus();
+    }
+
+    function closeSubmissionPreview() {
+      document.getElementById('submissionPreview').hidden = true;
+      document.getElementById('submissionPreviewFrame').src = '';
+      if (submissionPreviewTrigger) submissionPreviewTrigger.focus();
+    }
+
+    function saveSubmissionFile(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function exportSubmissionNames() {
+      const submission = submissionsData[submissionIndex];
+      const names = submission.photos.map(photo => photo.name || photo.drive_file_id).join('\r\n');
+      saveSubmissionFile(new Blob(['\ufeff', names, '\r\n'], { type: 'text/plain;charset=utf-8' }), 'ten-anh-da-chon.txt');
+    }
+
+    async function downloadSubmission(button) {
+      const submission = submissionsData[submissionIndex];
+      button.disabled = true;
+      button.textContent = 'Đang tải...';
+      try {
+        const token = getToken();
+        const response = await fetch(`/api/albums/${encodeURIComponent(submissionsAlbumId)}/selection-submissions/${encodeURIComponent(submission.selection_id)}/download`, {
+          method: 'POST',
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+        });
+        if (!response.ok) {
+          const data = await response.json();
+          throw new Error(data.error || 'Không thể tải ảnh');
+        }
+        saveSubmissionFile(await response.blob(), 'anh-khach-chon.zip');
+      } catch (err) {
+        showToast(escapeHtml(err.message || 'Không thể tải ảnh. Vui lòng thử lại.'), 'error');
+      } finally {
+        button.disabled = false;
+        button.textContent = 'Tải ảnh (.zip)';
       }
     }
 
     function closeSubmissions() {
+      submissionsRequest++;
+      closeSubmissionPreview();
       document.getElementById('submissionsOverlay').classList.remove('active');
     }
+
+    document.addEventListener('keydown', event => {
+      if (event.key !== 'Escape') return;
+      if (!document.getElementById('submissionPreview').hidden) closeSubmissionPreview();
+      else if (document.getElementById('submissionsOverlay').classList.contains('active')) closeSubmissions();
+    });
 
     function getFilteredAlbums() {
       const searchInput = document.getElementById('albumSearch').value;
