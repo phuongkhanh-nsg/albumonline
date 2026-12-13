@@ -21,7 +21,6 @@
 
 .album-display-bar h3 {
   color: #172b4d;
-  font-family: 'Cormorant Garamond', Georgia, serif;
   font-size: 1.9rem;
   font-weight: 600;
   letter-spacing: -.04em;
@@ -30,7 +29,6 @@
 
 .album-display-bar h3 span {
   color: #858e85;
-  font-family: 'Segoe UI', sans-serif;
   font-size: .45em;
   font-weight: 600;
   letter-spacing: 0;
@@ -56,7 +54,6 @@
   border-radius: 7px;
   background: transparent;
   color: #667068;
-  font-family: 'Be Vietnam Pro', 'Segoe UI', sans-serif;
   font-size: .78rem;
   font-weight: 650;
   cursor: pointer;
@@ -171,8 +168,7 @@
 .admin-page .album-card-title {
   margin: 0 0 .55rem;
   overflow-wrap: anywhere;
-  font-family: 'Cormorant Garamond', Georgia, serif;
-  font-size: 1.5rem;
+  font-size: 1.2rem;
   font-weight: 600;
   line-height: 1.25;
 }

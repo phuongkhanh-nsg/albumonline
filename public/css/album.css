@@ -70,7 +70,6 @@
 
 .album-page .gallery-header h1 {
   color: #fff;
-  font-family: 'Cormorant Garamond', Georgia, serif;
   font-size: clamp(2.4rem, 5vw, 4.7rem);
   font-weight: 500;
   letter-spacing: -.04em;
@@ -125,7 +124,6 @@
 }
 
 .collection-heading h2 {
-  font-family: 'Cormorant Garamond', Georgia, serif;
   font-size: clamp(2rem, 3vw, 2.8rem);
   font-weight: 500;
   letter-spacing: -.04em;
@@ -134,7 +132,6 @@
 
 .collection-heading h2 span {
   color: var(--album-accent);
-  font-family: sans-serif;
   font-size: .55em;
   vertical-align: middle;
 }
