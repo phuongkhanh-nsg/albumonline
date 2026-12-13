@@ -46,7 +46,7 @@ app.get('/album/:id', async (req, res) => {
       const ogImage = album.cover_drive_file_id != null
         ? `https://drive.google.com/thumbnail?id=${album.cover_drive_file_id}&sz=w800`
         : '';
-      const ogTitle = album.title || 'Album Online';
+      const ogTitle = album.title || 'Album Photo Studio';
       const ogDesc = `📸 Album ảnh: ${ogTitle} - Xem và chọn ảnh trực tuyến`;
       
       const ogTags = `
@@ -105,7 +105,7 @@ app.get('/admin-settings', (req, res) => {
 if (process.env.NODE_ENV !== 'production') {
   dbReady.then(() => {
     app.listen(PORT, '0.0.0.0', () => {
-      console.log(`🎵 AlbumOnline đang chạy tại http://localhost:${PORT}`);
+      console.log(`🎵 Album Photo Studio đang chạy tại http://localhost:${PORT}`);
     });
   }).catch(err => {
     console.error('Database init failed:', err);

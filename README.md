@@ -1,4 +1,4 @@
-# AlbumOnline - Chia sẻ Album ảnh từ Google Drive
+# Album Photo Studio - Chia sẻ Album ảnh từ Google Drive
 
 > Tạo album ảnh đẹp mắt từ link Google Drive. Chia sẻ cho khách hàng lọc và chọn ảnh dễ dàng.
 

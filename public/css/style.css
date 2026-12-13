@@ -1,8 +1,19 @@
-@media (min-width: 769px) {
+@media (min-width: 1201px) {
 
   .navbar-toggle,
   .navbar-overlay {
     display: none !important;
+  }
+
+  @media (min-width: 1201px) and (max-width: 1399px) {
+    .navbar-links {
+      gap: 0.6rem !important;
+    }
+
+    .navbar-links a {
+      padding-left: 0.45rem !important;
+      padding-right: 0.45rem !important;
+    }
   }
 
   .navbar-links {
@@ -122,6 +133,7 @@ a:hover {
 
 .navbar-brand {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   gap: 10px;
   font-size: 1.4rem;
@@ -1481,6 +1493,9 @@ select.form-control {
     font-size: 1.3rem;
   }
 
+}
+
+@media (max-width: 1200px) {
   .navbar {
     padding: 0 1rem;
     height: 62px;
@@ -1587,7 +1602,9 @@ select.form-control {
   .navbar-overlay.show {
     display: block;
   }
+}
 
+@media (max-width: 768px) {
   .container {
     padding: 0 1rem;
   }

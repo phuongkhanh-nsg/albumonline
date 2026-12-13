@@ -62,7 +62,9 @@ async function getMailer() {
     cachedSettingsHash = hash;
   }
 
-  const fromName = settings.smtp_from || 'AlbumOnline';
+  const fromName = !settings.smtp_from || settings.smtp_from === 'AlbumOnline'
+    ? 'Album Photo Studio'
+    : settings.smtp_from;
   const from = `"${fromName}" <${settings.smtp_user}>`;
   return { transporter: cachedTransporter, from };
 }
@@ -72,11 +74,11 @@ async function sendResetOTP(email, otp) {
   const { transporter, from } = await getMailer();
   await transporter.sendMail({
     from, to: email,
-    subject: '🔑 Mã OTP đặt lại mật khẩu - AlbumOnline',
+    subject: '🔑 Mã OTP đặt lại mật khẩu - Album Photo Studio',
     html: `
       <div style="font-family: 'Segoe UI', Arial, sans-serif; max-width: 480px; margin: 0 auto; background: #1a1a2e; color: #e2e8f0; border-radius: 16px; overflow: hidden; border: 1px solid #2d3748;">
         <div style="background: linear-gradient(135deg, #e53e3e, #ff6b6b); padding: 24px; text-align: center;">
-          <h1 style="margin: 0; font-size: 24px; color: #fff;">📸 AlbumOnline</h1>
+          <h1 style="margin: 0; font-size: 24px; color: #fff;">📸 Album Photo Studio</h1>
           <p style="margin: 8px 0 0; color: rgba(255,255,255,0.9); font-size: 14px;">Đặt lại mật khẩu</p>
         </div>
         <div style="padding: 32px 24px;">
@@ -89,7 +91,7 @@ async function sendResetOTP(email, otp) {
           <p style="margin: 0; font-size: 13px; color: #a0aec0;">Nếu bạn không yêu cầu đặt lại mật khẩu, vui lòng bỏ qua email này.</p>
         </div>
         <div style="padding: 16px 24px; background: rgba(0,0,0,0.2); text-align: center; font-size: 12px; color: #718096;">
-          © ${new Date().getFullYear()} AlbumOnline — Chia sẻ Album ảnh từ Google Drive
+          © ${new Date().getFullYear()} Album Photo Studio — Chia sẻ Album ảnh từ Google Drive
         </div>
       </div>
     `,
@@ -101,7 +103,7 @@ async function sendTestEmail(toEmail) {
   const { transporter, from } = await getMailer();
   await transporter.sendMail({
     from, to: toEmail,
-    subject: '✅ Test Email - AlbumOnline',
+    subject: '✅ Test Email - Album Photo Studio',
     html: `
       <div style="font-family: 'Segoe UI', Arial, sans-serif; max-width: 480px; margin: 0 auto; background: #1a1a2e; color: #e2e8f0; border-radius: 16px; overflow: hidden; border: 1px solid #2d3748;">
         <div style="background: linear-gradient(135deg, #48bb78, #38a169); padding: 24px; text-align: center;">
@@ -124,11 +126,11 @@ async function sendRegistrationUserEmail({ username, email, displayName, siteUrl
 
   await transporter.sendMail({
     from, to: email,
-    subject: '🎉 Chào mừng bạn đến với AlbumOnline!',
+    subject: '🎉 Chào mừng bạn đến với Album Photo Studio!',
     html: `
       <div style="font-family: 'Segoe UI', Arial, sans-serif; max-width: 480px; margin: 0 auto; background: #1a1a2e; color: #e2e8f0; border-radius: 16px; overflow: hidden; border: 1px solid #2d3748;">
         <div style="background: linear-gradient(135deg, #6366f1, #8b5cf6); padding: 28px; text-align: center;">
-          <h1 style="margin: 0; font-size: 24px; color: #fff;">📸 AlbumOnline</h1>
+          <h1 style="margin: 0; font-size: 24px; color: #fff;">📸 Album Photo Studio</h1>
           <p style="margin: 8px 0 0; color: rgba(255,255,255,0.9); font-size: 14px;">Đăng ký tài khoản thành công!</p>
         </div>
         <div style="padding: 32px 24px;">
@@ -161,7 +163,7 @@ async function sendRegistrationUserEmail({ username, email, displayName, siteUrl
           <p style="margin: 0; font-size: 13px; color: #718096;">Nếu bạn không thực hiện đăng ký này, vui lòng liên hệ quản trị viên.</p>
         </div>
         <div style="padding: 16px 24px; background: rgba(0,0,0,0.2); text-align: center; font-size: 12px; color: #718096;">
-          © ${new Date().getFullYear()} AlbumOnline — Chia sẻ Album ảnh từ Google Drive
+          © ${new Date().getFullYear()} Album Photo Studio — Chia sẻ Album ảnh từ Google Drive
         </div>
       </div>
     `,
@@ -182,11 +184,11 @@ async function sendRegistrationAdminEmail({ username, email, displayName }) {
 
   await transporter.sendMail({
     from, to: adminEmails.join(', '),
-    subject: `👤 Thành viên mới đăng ký: ${username} - AlbumOnline`,
+    subject: `👤 Thành viên mới đăng ký: ${username} - Album Photo Studio`,
     html: `
       <div style="font-family: 'Segoe UI', Arial, sans-serif; max-width: 480px; margin: 0 auto; background: #1a1a2e; color: #e2e8f0; border-radius: 16px; overflow: hidden; border: 1px solid #2d3748;">
         <div style="background: linear-gradient(135deg, #ed8936, #dd6b20); padding: 28px; text-align: center;">
-          <h1 style="margin: 0; font-size: 24px; color: #fff;">📸 AlbumOnline</h1>
+          <h1 style="margin: 0; font-size: 24px; color: #fff;">📸 Album Photo Studio</h1>
           <p style="margin: 8px 0 0; color: rgba(255,255,255,0.9); font-size: 14px;">Thông báo thành viên mới</p>
         </div>
         <div style="padding: 32px 24px;">
@@ -215,7 +217,7 @@ async function sendRegistrationAdminEmail({ username, email, displayName }) {
           <p style="margin: 0; font-size: 13px; color: #a0aec0;">Bạn có thể quản lý thành viên tại trang <strong style="color: #ed8936;">Admin Users</strong>.</p>
         </div>
         <div style="padding: 16px 24px; background: rgba(0,0,0,0.2); text-align: center; font-size: 12px; color: #718096;">
-          © ${new Date().getFullYear()} AlbumOnline — Chia sẻ Album ảnh từ Google Drive
+          © ${new Date().getFullYear()} Album Photo Studio — Chia sẻ Album ảnh từ Google Drive
         </div>
       </div>
     `,
