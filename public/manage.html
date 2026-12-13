@@ -8,8 +8,9 @@
   <link rel="icon" href="/css/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/css/admin.css">
   <link rel="stylesheet" href="/css/ui.css">
+  <link rel="stylesheet" href="/css/manage.css">
 </head>
-<body>
+<body class="manage-page">
   <nav class="navbar">
     <a href="/" class="navbar-brand" style="font-size:1.2rem;gap:6px;">
       <span style="font-size:1.3em;"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#image"></use></svg></span> <span>ALBUM NSG</span>
@@ -25,35 +26,39 @@
     </div>
   </nav>
 
-  <div class="container" style="padding-top: 3rem; padding-bottom: 3rem;">
-    <div class="section-title">
-      <h2><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#list"></use></svg> Quản lý Album</h2>
-      <p>Danh sách các album bạn đã tạo</p>
-    </div>
+  <main class="container manage-content">
+    <header class="studio-header">
+      <div>
+        <p class="studio-eyebrow"><span></span> KHÔNG GIAN CỦA BẠN</p>
+        <h1>Album của tôi<span>.</span></h1>
+        <p class="studio-intro">Mỗi bộ ảnh là một câu chuyện. Cùng lưu giữ và chia sẻ những khoảnh khắc đáng nhớ.</p>
+      </div>
+      <a href="/create" class="btn btn-primary studio-create"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#plus"></use></svg> Tạo album mới</a>
+    </header>
 
     <div id="loadingState" class="loading-spinner">
       <div class="spinner"></div>
     </div>
 
-    <div id="searchBar" style="display:none; margin-bottom: 1.5rem;">
-      <div style="display: flex; gap: 1rem; flex-wrap: wrap; align-items: center; background: var(--bg-card); padding: 1rem; border-radius: 8px; border: 1px solid var(--border);">
-        <div style="position:relative; flex: 1; min-width: 0;">
-          <span style="position:absolute; left:12px; top:50%; transform:translateY(-50%); font-size:0.9rem; pointer-events:none;"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#search"></use></svg></span>
-          <input type="text" id="albumSearch" placeholder="Tìm kiếm album..." oninput="filterAlbums()" style="width:100%; padding: 10px 14px 10px 36px; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; color: var(--text); font-size: 0.9rem;">
+    <div id="searchBar" class="studio-library" style="display:none;">
+      <div class="library-heading">
+        <div>
+          <p class="studio-label">BỘ SƯU TẬP</p>
+          <h2>Những câu chuyện <span id="albumResultCount" aria-live="polite"></span></h2>
         </div>
-        
-        <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; flex: 1; min-width: 0;">
-          <div style="display: flex; gap: 0.5rem; flex-wrap: nowrap; align-items: center; flex: 1; min-width: 0;">
-            <div style="display: flex; align-items: center; gap: 0.5rem; flex: 1; min-width: 0;">
-              <label style="font-size: 0.85rem; color: var(--text-muted); white-space: nowrap;">Từ:</label>
-              <input type="date" id="filterStartDate" onchange="filterAlbums()" style="padding: 8px; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; color: var(--text); font-size: 0.85rem; width: 100%; min-width: 0;">
-            </div>
-            <div style="display: flex; align-items: center; gap: 0.5rem; flex: 1; min-width: 0;">
-              <label style="font-size: 0.85rem; color: var(--text-muted); white-space: nowrap;">Đến:</label>
-              <input type="date" id="filterEndDate" onchange="filterAlbums()" style="padding: 8px; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; color: var(--text); font-size: 0.85rem; width: 100%; min-width: 0;">
-            </div>
-          </div>
-          <select id="filterStatus" onchange="filterAlbums()" style="padding: 8px 12px; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; color: var(--text); font-size: 0.85rem; flex: 1; min-width: 0; width: 100%;">
+        <p>Tìm kiếm và quản lý các album của bạn</p>
+      </div>
+      <div class="studio-filters">
+        <div class="studio-search">
+          <svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#search"></use></svg>
+          <input type="search" id="albumSearch" aria-label="Tìm kiếm album" placeholder="Tìm album theo tên..." oninput="filterAlbums()">
+        </div>
+        <div class="studio-filter-fields">
+          <label for="filterStartDate">Từ</label>
+          <input type="date" id="filterStartDate" onchange="filterAlbums()">
+          <label for="filterEndDate">Đến</label>
+          <input type="date" id="filterEndDate" onchange="filterAlbums()">
+          <select id="filterStatus" aria-label="Lọc theo trạng thái" onchange="filterAlbums()">
             <option value="all">Tất cả trạng thái</option>
             <option value="active">Còn hạn</option>
             <option value="expired">Đã hết hạn</option>
@@ -80,7 +85,7 @@
         <a href="/register" class="btn btn-outline"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#edit"></use></svg> Đăng ký</a>
       </div>
     </div>
-  </div>
+  </main>
 
   <!-- Edit Album Modal -->
   <div class="edit-modal-overlay" id="editModalOverlay" onclick="if(event.target===this)closeEditModal()">
@@ -130,7 +135,6 @@
   <script src="/js/utils.js?v=2"></script>
   <script>
     let albumsData = [];
-    let filteredAlbums = [];
     let currentPage = 1;
     const ALBUMS_PER_PAGE = 30;
 
@@ -165,15 +169,11 @@
       const container = document.getElementById('albumsList');
       container.style.display = 'block';
 
-      const source = filteredAlbums.length > 0 || document.getElementById('albumSearch').value.trim() ? filteredAlbums : albumsData;
+      const source = getFilteredAlbums();
+      document.getElementById('albumResultCount').textContent = `(${source.length})`;
 
       if (!source.length) {
-        const q = document.getElementById('albumSearch').value.trim();
-        if (q) {
-          container.innerHTML = '<div class="empty-state"><div class="icon"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#search"></use></svg></div><h3>Không tìm thấy album</h3><p>Không có album nào khớp với "' + escapeHtml(q) + '"</p></div>';
-        } else {
-          container.innerHTML = '';
-        }
+        container.innerHTML = '<div class="empty-state studio-no-results"><div class="icon"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#search"></use></svg></div><h3>Không tìm thấy album</h3><p>Hãy thử tìm kiếm hoặc thay đổi bộ lọc.</p></div>';
         return;
       }
 
@@ -183,29 +183,43 @@
       const pageAlbums = source.slice(start, start + ALBUMS_PER_PAGE);
 
       let html = `<div class="albums-grid">
-        ${pageAlbums.map(album => `
-          <div class="album-card" id="album-${album.id}">
-            <div class="album-card-cover" style="text-align:center; margin-bottom:8px; height:120px; display:flex; align-items:center; justify-content:center; background:#f1f5f9; border:1px solid var(--border); border-radius:8px; overflow:hidden;">
-              ${album.cover_photo ? `<img src="${album.cover_photo}" alt="cover" style="width:auto; max-width:100%; object-fit:cover; display:block; margin:auto;" onerror="this.onerror=null;this.outerHTML='<div style=\\'width:100%;height:120px;display:flex;align-items:center;justify-content:center;color:var(--text-muted);background:#f1f5f9;\\'>Ảnh lỗi</div>';">` : '<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;color:var(--text-muted);">Không có ảnh</div>'}
-            </div>
+        ${pageAlbums.map((album, pageIndex) => {
+          const index = albumsData.indexOf(album);
+          const title = album.title || 'Album';
+          const escapedTitle = escapeHtml(title);
+          const safeTitle = escapeAttribute(title);
+          const safeCover = escapeAttribute(album.cover_photo || '');
+          const expired = album.expires_at && new Date(album.expires_at) < new Date();
+          return `
+          <article class="album-card">
+            <a class="album-card-cover" href="/album/${encodeURIComponent(album.id)}" aria-label="Xem album ${safeTitle}">
+              ${album.cover_photo ? `<img src="${safeCover}" alt="" ${start + pageIndex < 3 ? '' : 'loading="lazy"'} decoding="async" onerror="this.hidden=true;this.nextElementSibling.hidden=false">` : ''}
+              <span class="album-cover-placeholder" ${album.cover_photo ? 'hidden' : ''}>
+                <svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#image"></use></svg>
+                <span>${album.cover_photo ? 'Không tải được ảnh bìa' : 'Chưa có ảnh bìa'}</span>
+              </span>
+              <span class="album-cover-count"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#image"></use></svg> ${album.photo_count} ảnh</span>
+              <span class="album-cover-open" aria-hidden="true"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#share"></use></svg></span>
+            </a>
             <div class="album-card-body">
-              <h3>${escapeHtml(album.title)}</h3>
-              <div class="album-card-meta">
-                <span><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#image"></use></svg> ${album.photo_count} ảnh</span>
-                <span><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#eye"></use></svg> ${album.view_count} lượt xem</span>
-                <span><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#calendar"></use></svg> ${formatDate(album.created_at)}</span>
+              <div class="album-card-heading">
+                <div><p class="album-card-kicker">ALBUM ẢNH</p><h3><a href="/album/${encodeURIComponent(album.id)}">${escapedTitle}</a></h3></div>
+                ${album.password ? '<span class="album-privacy" title="Có mật khẩu" aria-label="Có mật khẩu"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#lock"></use></svg></span>' : ''}
               </div>
-              ${album.password ? '<span class="badge badge-orange"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#lock"></use></svg> Có mật khẩu</span> ' : ''}
-              ${album.expires_at ? `<span class="badge badge-red"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#clock"></use></svg> Hết hạn: ${formatDate(album.expires_at)}</span> ` : '<span class="badge badge-green"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#infinity"></use></svg> Không hết hạn</span> '}
+              <div class="album-card-meta">
+                <span><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#calendar"></use></svg> ${formatDate(album.created_at)}</span>
+                <span><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#eye"></use></svg> ${album.view_count} lượt xem</span>
+              </div>
+              <p class="album-expiry ${expired ? 'is-expired' : ''}"><span></span>${album.expires_at ? `${expired ? 'Đã hết hạn' : 'Hết hạn'}: ${formatDate(album.expires_at)}` : 'Không giới hạn thời gian'}</p>
               <div class="album-card-actions">
-                <a href="/album/${album.id}" class="btn-action btn-view"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#share"></use></svg> Xem</a>
-                <button class="btn-action btn-edit-action" onclick="openEditModal('${album.id}')"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#edit"></use></svg> Sửa</button>
-                <button class="btn-action btn-link-action" onclick="copyToClipboard(window.location.origin + '/album/${album.id}')"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#link"></use></svg> Link</button>
-                <button class="btn-action btn-delete-action" onclick="deleteAlbum('${album.id}')"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#trash"></use></svg> Xoá</button>
+                <a href="/album/${encodeURIComponent(album.id)}" class="btn-action btn-view"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#eye"></use></svg> Xem album</a>
+                <button class="btn-action btn-edit-action" onclick="openEditModal(albumsData[${index}].id)"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#edit"></use></svg> Sửa</button>
+                <button class="btn-action btn-link-action" onclick="copyToClipboard(window.location.origin + '/album/' + encodeURIComponent(albumsData[${index}].id))"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#link"></use></svg> Link</button>
+                <button class="btn-action btn-delete-action" onclick="deleteAlbum(albumsData[${index}].id)"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#trash"></use></svg> Xoá</button>
               </div>
             </div>
-          </div>
-        `).join('')}
+          </article>`;
+        }).join('')}
       </div>`;
 
       // Pagination
@@ -233,7 +247,11 @@
       return str.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D');
     }
 
-    function filterAlbums() {
+    function escapeAttribute(value) {
+      return escapeHtml(String(value)).replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    function getFilteredAlbums() {
       const searchInput = document.getElementById('albumSearch').value;
       const q = removeAccents(searchInput.toLowerCase().trim());
       const startDate = document.getElementById('filterStartDate').value;
@@ -241,9 +259,7 @@
       const status = document.getElementById('filterStatus').value;
       const now = new Date();
 
-      currentPage = 1;
-      
-      filteredAlbums = albumsData.filter(a => {
+      return albumsData.filter(a => {
         // Text search (accentless)
         if (q) {
           const title = removeAccents(a.title.toLowerCase());
@@ -275,6 +291,10 @@
         return true;
       });
 
+    }
+
+    function filterAlbums() {
+      currentPage = 1;
       renderAlbums();
     }
 
@@ -369,6 +389,7 @@
         albumsData = albumsData.filter(a => a.id !== id);
         if (albumsData.length === 0) {
           document.getElementById('albumsList').style.display = 'none';
+          document.getElementById('searchBar').style.display = 'none';
           document.getElementById('emptyState').style.display = 'block';
         } else { renderAlbums(); }
         showToast('Đã xoá album', 'success');
