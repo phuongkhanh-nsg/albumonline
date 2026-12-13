@@ -70,9 +70,9 @@
 
 .album-page .gallery-header h1 {
   color: #fff;
-  font-family: Georgia, 'Times New Roman', serif;
+  font-family: 'Cormorant Garamond', Georgia, serif;
   font-size: clamp(2.4rem, 5vw, 4.7rem);
-  font-weight: 400;
+  font-weight: 500;
   letter-spacing: -.04em;
   line-height: 1.08;
   overflow-wrap: anywhere;
@@ -125,9 +125,9 @@
 }
 
 .collection-heading h2 {
-  font-family: Georgia, 'Times New Roman', serif;
+  font-family: 'Cormorant Garamond', Georgia, serif;
   font-size: clamp(2rem, 3vw, 2.8rem);
-  font-weight: 400;
+  font-weight: 500;
   letter-spacing: -.04em;
   line-height: 1.2;
 }

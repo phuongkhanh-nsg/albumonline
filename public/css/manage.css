@@ -49,8 +49,8 @@
 
 .studio-header h1,
 .library-heading h2 {
-  font-family: Georgia, 'Times New Roman', serif;
-  font-weight: 400;
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-weight: 500;
   letter-spacing: -.04em;
   line-height: 1.1;
 }
@@ -292,9 +292,9 @@
 .manage-page .album-card h3 {
   margin-bottom: .6rem;
   overflow-wrap: anywhere;
-  font-family: Georgia, 'Times New Roman', serif;
-  font-size: 1.4rem;
-  font-weight: 400;
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: 1.6rem;
+  font-weight: 600;
   line-height: 1.25;
 }
 

@@ -30,6 +30,8 @@
 - **Email:** Nodemailer (SMTP)
 - **Deploy:** Vercel (serverless) / Render (container)
 
+Tiêu đề album dùng Cormorant Garamond, nút bấm dùng Be Vietnam Pro từ Google Fonts; khi không tải được phông, trình duyệt dùng phông dự phòng.
+
 ## Cài đặt Local
 
 ```bash

@@ -11,9 +11,13 @@
   stroke-linejoin: round;
 }
 
+button, input[type="button"], input[type="submit"], input[type="reset"],
+.btn, .btn-action, .btn-modal, .preset-btn {
+  font-family: 'Be Vietnam Pro', 'Segoe UI', sans-serif;
+}
+
 .btn, .btn-action, .btn-modal, .preset-btn, .pagination button {
   justify-content: center;
-  font-family: inherit;
   font-weight: 650;
   line-height: 1.25;
   transition: background-color .18s ease, color .18s ease, border-color .18s ease, box-shadow .18s ease;
