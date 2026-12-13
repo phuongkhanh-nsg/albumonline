@@ -2,7 +2,7 @@ require('dotenv').config();
 const express = require('express');
 const path = require('path');
 const { readFile } = require('fs/promises');
-const { ready: dbReady } = require('./db/database');
+const database = require('./db/database');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -103,7 +103,7 @@ app.get('/admin-settings', (req, res) => {
 
 // Local development
 if (process.env.NODE_ENV !== 'production') {
-  dbReady.then(() => {
+  database.ready.then(() => {
     app.listen(PORT, '0.0.0.0', () => {
       console.log(`🎵 Album Photo Studio đang chạy tại http://localhost:${PORT}`);
     });

@@ -1,9 +1,9 @@
-const { ready: dbReady } = require('../db/database');
+const db = require('../db/database');
 const app = require('../server');
 
 module.exports = async (req, res) => {
   try {
-    await dbReady;
+    await db.ready;
     return app(req, res);
   } catch (err) {
     console.error('API Init Error:', err);
