@@ -527,7 +527,7 @@
   border-top: 1px solid #e2e8f0;
 }
 
-@media (min-width: 681px) {
+@media (min-width: 1201px) {
   .home-navbar .navbar-toggle,
   .home-navbar .navbar-overlay {
     display: none !important;

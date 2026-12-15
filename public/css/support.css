@@ -223,8 +223,13 @@
 .support-list-header {
   justify-content: space-between;
 }
+.support-thread-copy {
+  flex: 1;
+  min-width: 0;
+}
 .support-delete-conversation {
   margin-left: auto;
+  max-width: 100%;
   padding: .5rem .75rem;
   border: 1px solid #fecaca;
   border-radius: 8px;
@@ -406,5 +411,7 @@
   .support-conversations, .support-admin-thread { min-height: 0; }
   .support-conversation-list { max-height: 220px; }
   .support-list-empty { padding: 1.5rem; }
+  .support-thread-header { flex-wrap: wrap; }
+  .support-thread-copy { flex: 1 1 calc(100% - 60px); }
   .support-thread-empty { min-height: 260px; }
 }

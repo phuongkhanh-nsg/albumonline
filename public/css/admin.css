@@ -257,12 +257,16 @@
 
 .otp-inputs {
   display: flex;
+  width: 100%;
   gap: 8px;
   justify-content: center;
   margin: 1.5rem 0;
 }
 
 .otp-inputs input {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 48px;
   width: 48px;
   height: 56px;
   text-align: center;
