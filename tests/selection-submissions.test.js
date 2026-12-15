@@ -197,6 +197,7 @@ test('refresh preserves IDs, serializes updates and only removes missing photos 
   }
   const writes = [];
   let locked = false;
+  let driveComplete = true;
   const db = {
     prepare(sql) {
       return {
@@ -217,7 +218,7 @@ test('refresh preserves IDs, serializes updates and only removes missing photos 
     '../services/driveService': { listDriveImages: async () => Object.assign([
       { id: 'drive1', name: 'updated.jpg' },
       { id: 'drive3', name: 'new.jpg' },
-    ], { complete: true }) },
+    ], { complete: driveComplete }) },
     '../services/albumLock': require('../services/albumLock'),
     '../services/albumAccess': require('../services/albumAccess'),
     '../middleware/auth': { optionalAuth: () => {}, requireAuth: () => {} },
@@ -237,6 +238,13 @@ test('refresh preserves IDs, serializes updates and only removes missing photos 
   assert.equal(response.success, true);
   assert.equal(writes.some(w => w.sql.includes('DELETE FROM photos')), false);
   assert.equal(writes.some(w => w.sql.includes('DELETE FROM album_refresh_locks')), true);
+  writes.length = 0;
+  driveComplete = false;
+  await handlers['post /:id/refresh']({ params: { id: 'album' }, body: { addOnly: true } }, { json: value => { response = value; } });
+  assert.equal(response.complete, false);
+  assert.equal(writes.some(w => w.sql.includes('UPDATE photos')), false);
+  assert.equal(writes.some(w => w.sql.includes('INSERT INTO photos')), false);
+  assert.equal(writes.some(w => w.sql.includes('DELETE FROM photos')), false);
   locked = true;
   let status;
   await handlers['post /:id/refresh']({ params: { id: 'album' } }, {

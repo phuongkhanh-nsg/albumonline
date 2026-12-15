@@ -242,6 +242,9 @@
               body: JSON.stringify({ addOnly: true }),
             });
             photos = refreshed.photos;
+            if (!refreshed.complete) {
+              showToast('Google Drive chưa cung cấp danh sách đầy đủ; một số ảnh mới có thể chưa hiển thị.', 'error');
+            }
           } catch (error) {
             showToast('Không thể tự làm mới album. Đang hiển thị ảnh đã lưu; vui lòng thử làm mới lại.', 'error');
           }

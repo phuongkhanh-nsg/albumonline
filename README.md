@@ -10,7 +10,7 @@
 - 🌐 Trang chủ giới thiệu tối đa 5 album không có mật khẩu và chưa hết hạn, mới tạo gần đây nhất; ảnh giới thiệu tự chuyển giữa các ảnh bìa truy cập được. Đặt mật khẩu nếu không muốn album xuất hiện tại đây; ảnh bìa cần có quyền xem công khai trên Google Drive
 - 🖼️ Gallery responsive với các chế độ lưới, ảnh lớn, tự nhiên và trình chiếu; lightbox hỗ trợ bàn phím và vuốt
 - 📄 Phân trang 60 ảnh ở các chế độ lưới; trình chiếu và lightbox vẫn duyệt toàn bộ album
-- 🔄 Khi mở album, ứng dụng tự tìm ảnh mới trên Drive; nếu không thể kiểm tra, ảnh đã lưu vẫn được giữ lại và có thông báo
+- 🔄 Khi mở album, ứng dụng tự tìm ảnh mới trên Drive; nếu không thể xác minh danh sách đầy đủ, ảnh đã lưu vẫn được giữ lại và có thông báo. Ảnh mới không xác định được tên sẽ không được thêm để tránh nhầm tệp khác thành ảnh
 - 📄 Trang quản lý hiển thị 12 album mỗi trang
 - 💙 Thả tim và bỏ tim độc lập với chọn ảnh; mỗi trình duyệt có một lượt thích cho mỗi ảnh
 - 🌟 Ảnh giới thiệu trang chủ lấy tối đa 10 ảnh từ album công khai, còn hạn, theo số lượt thích; ảnh chưa có tim được bổ sung theo thứ tự album mới

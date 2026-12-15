@@ -81,6 +81,7 @@ async function listDriveImagesPublic(folderId) {
     images.push({
       id: fileId,
       name: name,
+      nameVerified: Boolean(fileNameMap[fileId]),
       mimeType: isVideo ? `video/${ext === 'mov' ? 'quicktime' : ext}` : `image/${ext === 'jpg' ? 'jpeg' : ext}`,
       thumbnailUrl: `https://drive.google.com/thumbnail?id=${fileId}&sz=w400`,
       fullUrl: isVideo ? `https://drive.google.com/file/d/${fileId}/view` : `https://drive.google.com/thumbnail?id=${fileId}&sz=w1600`,

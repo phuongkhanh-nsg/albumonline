@@ -437,7 +437,7 @@ router.post('/:id/refresh', async (req, res) => {
           await updatePhoto.run(photo.name, photo.thumbnailUrl, photo.fullUrl, photo.mimeType,
             photo.width, photo.height, index, existing.id, album.id);
         }
-      } else {
+      } else if (images.complete === true || photo.nameVerified === true) {
         await insertPhoto.run(
           crypto.randomUUID(), album.id, photo.id, photo.name,
           photo.thumbnailUrl, photo.fullUrl, photo.mimeType,
