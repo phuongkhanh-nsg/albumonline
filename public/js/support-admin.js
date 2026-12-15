@@ -7,7 +7,9 @@
   const contact = document.getElementById('supportThreadContact');
   const form = document.getElementById('supportReplyForm');
   const status = document.getElementById('adminSupportStatus');
+  const deleteConversation = document.getElementById('supportDeleteConversation');
   let selected = null;
+  let listRequest = 0;
   let busy = false;
   let requestId = null;
   let pendingText = '';
@@ -19,8 +21,10 @@
   }
 
   async function loadList() {
+    const request = ++listRequest;
     try {
       const conversations = await api('/api/support/admin/conversations');
+      if (request !== listRequest) return;
       count.textContent = conversations.length;
       list.replaceChildren();
       if (!conversations.length) {
@@ -55,12 +59,14 @@
           thread.hidden = false;
           thread.textContent = 'Đang tải tin nhắn...';
           form.hidden = true;
+          deleteConversation.hidden = true;
           loadThread(true);
           loadList();
         });
         list.appendChild(button);
       });
     } catch (error) {
+      if (request !== listRequest) return;
       status.textContent = error.message;
       if (!list.children.length || list.querySelector('.support-list-loading')) {
         list.textContent = 'Không thể tải danh sách hội thoại.';
@@ -76,6 +82,7 @@
       if (id !== selected) return;
       title.textContent = data.conversation.visitor_name || 'Khách';
       contact.textContent = data.conversation.contact ? `Liên hệ: ${data.conversation.contact}` : 'Không có thông tin liên hệ';
+      deleteConversation.hidden = !data.canDelete;
       emptyThread.hidden = true;
       thread.hidden = false;
       thread.replaceChildren();
@@ -136,6 +143,34 @@
       status.textContent = error.message;
     }
   }
+
+  deleteConversation.addEventListener('click', async () => {
+    const id = selected;
+    if (!id || !confirm('Xóa hội thoại và toàn bộ tin nhắn? Không thể hoàn tác.')) return;
+    deleteConversation.disabled = true;
+    try {
+      await api(`/api/support/admin/conversations/${encodeURIComponent(id)}`, { method: 'DELETE' });
+      if (selected === id) {
+        selected = null;
+        title.textContent = 'Nội dung hội thoại';
+        contact.textContent = 'Chọn một hội thoại để bắt đầu';
+        emptyThread.hidden = false;
+        thread.hidden = true;
+        thread.replaceChildren();
+        form.hidden = true;
+        deleteConversation.hidden = true;
+        document.getElementById('supportReply').value = '';
+        requestId = null;
+        pendingText = '';
+      }
+      status.textContent = 'Đã xóa hội thoại.';
+      await Promise.all([loadList(), refreshSelectionNotifications()]);
+    } catch (error) {
+      status.textContent = error.message;
+    } finally {
+      deleteConversation.disabled = false;
+    }
+  });
 
   form.addEventListener('submit', async event => {
     event.preventDefault();

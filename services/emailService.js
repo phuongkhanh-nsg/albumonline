@@ -3,25 +3,19 @@ const db = require('../db/database');
 const superAdminEmail = require('../config/superAdmin');
 const { isValidSupportEmail } = require('./supportEmail');
 
-// Cached transporter and settings for speed
 let cachedTransporter = null;
 let cachedSettings = null;
 let cachedSettingsHash = null;
 
-// Get SMTP settings from database (cached)
 async function getSmtpSettings() {
   if (cachedSettings) return cachedSettings;
-  // Single query to get all settings at once
   const rows = await db.prepare("SELECT key, value FROM settings WHERE key IN ('smtp_host', 'smtp_port', 'smtp_user', 'smtp_pass', 'smtp_from')").all();
   const settings = {};
-  for (const row of (rows || [])) {
-    settings[row.key] = row.value;
-  }
+  for (const row of (rows || [])) settings[row.key] = row.value;
   cachedSettings = settings;
   return settings;
 }
 
-// Save SMTP settings to database
 async function saveSmtpSettings(settings) {
   const usePg = !!(process.env.DATABASE_URL || process.env.albumonline_DATABASE_URL || process.env.POSTGRES_URL);
   for (const [key, value] of Object.entries(settings)) {
@@ -32,19 +26,16 @@ async function saveSmtpSettings(settings) {
       await db.prepare(insertSql).run(key, value || null);
     }
   }
-  // Invalidate all caches when settings change
   cachedTransporter = null;
   cachedSettings = null;
   cachedSettingsHash = null;
 }
 
-// Get transporter + settings in one call (fast, cached)
 async function getMailer() {
   const settings = await getSmtpSettings();
   if (!settings.smtp_host || !settings.smtp_user || !settings.smtp_pass) {
     throw new Error('Chưa cấu hình email SMTP. Vui lòng liên hệ admin.');
   }
-
   const hash = settings.smtp_host + settings.smtp_port + settings.smtp_user + settings.smtp_pass;
   if (!cachedTransporter || cachedSettingsHash !== hash) {
     cachedTransporter = nodemailer.createTransport({
@@ -58,215 +49,138 @@ async function getMailer() {
       dnsTimeout: 10000,
       greetingTimeout: 10000,
       socketTimeout: 30000,
-      auth: {
-        user: settings.smtp_user,
-        pass: settings.smtp_pass,
-      },
+      auth: { user: settings.smtp_user, pass: settings.smtp_pass },
     });
     cachedSettingsHash = hash;
   }
-
-  const fromName = !settings.smtp_from || settings.smtp_from === 'AlbumOnline'
-    ? 'Album Photo Studio'
-    : settings.smtp_from;
-  const from = `"${fromName}" <${settings.smtp_user}>`;
-  return { transporter: cachedTransporter, from };
+  const fromName = !settings.smtp_from || settings.smtp_from === 'AlbumOnline' ? 'Album Photo Studio' : settings.smtp_from;
+  return { transporter: cachedTransporter, from: `"${fromName}" <${settings.smtp_user}>` };
 }
 
-// Send password reset OTP
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, char => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+  })[char]);
+}
+
+function paragraph(text) {
+  return `<p style="margin:0 0 16px;line-height:1.6;color:#334155;">${escapeHtml(text).replace(/\n/g, '<br>')}</p>`;
+}
+
+function card(content) {
+  return `<div style="padding:18px 20px;margin:0 0 20px;background:#eff6ff;border:1px solid #dbeafe;border-radius:12px;line-height:1.6;color:#1e3a5f;overflow-wrap:anywhere;">${content}</div>`;
+}
+
+function button(url, label) {
+  return `<p style="margin:24px 0;"><a href="${escapeHtml(url)}" style="display:inline-block;padding:12px 22px;background:#1d4ed8;color:#fff;text-decoration:none;border-radius:9px;font-weight:700;">${escapeHtml(label)}</a></p>`;
+}
+
+function renderEmail(title, content) {
+  return `<!doctype html><html lang="vi"><body style="margin:0;padding:24px 12px;background:#f3f7fd;font-family:Arial,sans-serif;font-size:15px;">
+    <div style="max-width:560px;margin:0 auto;background:#fff;border:1px solid #dbeafe;border-radius:16px;overflow:hidden;">
+      <div style="padding:24px 28px;background:#1d4ed8;color:#fff;"><div style="font-size:13px;font-weight:700;letter-spacing:.04em;">ALBUM PHOTO STUDIO</div><h1 style="font-size:22px;line-height:1.3;margin:10px 0 0;">${escapeHtml(title)}</h1></div>
+      <div style="padding:28px;">${content}</div>
+      <div style="padding:18px 28px;background:#f8fbff;color:#64748b;font-size:12px;line-height:1.5;border-top:1px solid #e2e8f0;">© ${new Date().getFullYear()} Album Photo Studio · Chia sẻ khoảnh khắc của bạn</div>
+    </div></body></html>`;
+}
+
+function siteUrl() {
+  return (process.env.APP_URL || 'https://album-nsg.vercel.app').trim().replace(/\/+$/, '');
+}
+
+function details(rows) {
+  return card(rows.map(([label, value]) => `<div><strong>${escapeHtml(label)}:</strong> ${escapeHtml(value)}</div>`).join(''));
+}
+
 async function sendResetOTP(email, otp) {
   const { transporter, from } = await getMailer();
   await transporter.sendMail({
-    from, to: email,
-    subject: '🔑 Mã OTP đặt lại mật khẩu - Album Photo Studio',
-    html: `
-      <div style="font-family: 'Segoe UI', Arial, sans-serif; max-width: 480px; margin: 0 auto; background: #1a1a2e; color: #e2e8f0; border-radius: 16px; overflow: hidden; border: 1px solid #2d3748;">
-        <div style="background: linear-gradient(135deg, #e53e3e, #ff6b6b); padding: 24px; text-align: center;">
-          <h1 style="margin: 0; font-size: 24px; color: #fff;">📸 Album Photo Studio</h1>
-          <p style="margin: 8px 0 0; color: rgba(255,255,255,0.9); font-size: 14px;">Đặt lại mật khẩu</p>
-        </div>
-        <div style="padding: 32px 24px;">
-          <p style="margin: 0 0 16px; font-size: 15px;">Xin chào,</p>
-          <p style="margin: 0 0 24px; font-size: 15px;">Bạn đã yêu cầu đặt lại mật khẩu. Mã OTP của bạn là:</p>
-          <div style="background: #16213e; border-radius: 12px; padding: 20px; text-align: center; margin-bottom: 24px; border: 1px solid #2d3748;">
-            <span style="font-size: 36px; font-weight: 800; letter-spacing: 8px; color: #ff6b6b;">${otp}</span>
-          </div>
-          <p style="margin: 0 0 8px; font-size: 13px; color: #a0aec0;">⏰ Mã OTP có hiệu lực trong <strong style="color: #ed8936;">10 phút</strong>.</p>
-          <p style="margin: 0; font-size: 13px; color: #a0aec0;">Nếu bạn không yêu cầu đặt lại mật khẩu, vui lòng bỏ qua email này.</p>
-        </div>
-        <div style="padding: 16px 24px; background: rgba(0,0,0,0.2); text-align: center; font-size: 12px; color: #718096;">
-          © ${new Date().getFullYear()} Album Photo Studio — Chia sẻ Album ảnh từ Google Drive
-        </div>
-      </div>
-    `,
+    from, to: email, subject: '🔑 Mã OTP đặt lại mật khẩu - Album Photo Studio',
+    text: `Mã OTP đặt lại mật khẩu của bạn: ${otp}\nMã có hiệu lực trong 10 phút. Nếu bạn không yêu cầu, hãy bỏ qua email này.`,
+    html: renderEmail('Đặt lại mật khẩu', paragraph('Bạn đã yêu cầu đặt lại mật khẩu. Mã OTP của bạn là:')
+      + card(`<strong style="font-size:30px;letter-spacing:6px;color:#1d4ed8;">${escapeHtml(otp)}</strong>`)
+      + paragraph('Mã có hiệu lực trong 10 phút. Nếu bạn không yêu cầu, hãy bỏ qua email này.')),
   });
 }
 
-// Send test email
 async function sendTestEmail(toEmail) {
   const { transporter, from } = await getMailer();
   await transporter.sendMail({
-    from, to: toEmail,
-    subject: '✅ Test Email - Album Photo Studio',
-    html: `
-      <div style="font-family: 'Segoe UI', Arial, sans-serif; max-width: 480px; margin: 0 auto; background: #1a1a2e; color: #e2e8f0; border-radius: 16px; overflow: hidden; border: 1px solid #2d3748;">
-        <div style="background: linear-gradient(135deg, #48bb78, #38a169); padding: 24px; text-align: center;">
-          <h1 style="margin: 0; font-size: 24px; color: #fff;">✅ Email Test Thành Công!</h1>
-        </div>
-        <div style="padding: 32px 24px; text-align: center;">
-          <p style="font-size: 16px;">Cấu hình SMTP đã hoạt động tốt.</p>
-          <p style="font-size: 14px; color: #a0aec0;">Bạn có thể sử dụng tính năng quên mật khẩu qua email.</p>
-        </div>
-      </div>
-    `,
+    from, to: toEmail, subject: '✅ Test Email - Album Photo Studio',
+    text: 'Cấu hình SMTP đã hoạt động tốt. Bạn có thể sử dụng tính năng quên mật khẩu qua email.',
+    html: renderEmail('Kiểm tra email thành công', paragraph('Cấu hình SMTP đã hoạt động tốt. Bạn có thể sử dụng tính năng quên mật khẩu qua email.')),
   });
 }
 
-// Send registration success email to user
-async function sendRegistrationUserEmail({ username, email, displayName, siteUrl }) {
+async function sendRegistrationUserEmail({ username, email, displayName, siteUrl: configuredSiteUrl }) {
   const { transporter, from } = await getMailer();
   const now = new Date().toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' });
-  const loginUrl = siteUrl ? `${siteUrl}/login` : '/login';
-
+  const loginUrl = configuredSiteUrl ? `${configuredSiteUrl.replace(/\/+$/, '')}/login` : '/login';
+  const rows = [['Tên đăng nhập', username], ['Email', email], ['Tên hiển thị', displayName || username], ['Ngày đăng ký', now]];
   await transporter.sendMail({
-    from, to: email,
-    subject: '🎉 Chào mừng bạn đến với Album Photo Studio!',
-    html: `
-      <div style="font-family: 'Segoe UI', Arial, sans-serif; max-width: 480px; margin: 0 auto; background: #1a1a2e; color: #e2e8f0; border-radius: 16px; overflow: hidden; border: 1px solid #2d3748;">
-        <div style="background: linear-gradient(135deg, #6366f1, #8b5cf6); padding: 28px; text-align: center;">
-          <h1 style="margin: 0; font-size: 24px; color: #fff;">📸 Album Photo Studio</h1>
-          <p style="margin: 8px 0 0; color: rgba(255,255,255,0.9); font-size: 14px;">Đăng ký tài khoản thành công!</p>
-        </div>
-        <div style="padding: 32px 24px;">
-          <p style="margin: 0 0 16px; font-size: 15px;">Xin chào <strong style="color: #a78bfa;">${displayName || username}</strong>,</p>
-          <p style="margin: 0 0 24px; font-size: 15px;">Tài khoản của bạn đã được tạo thành công. Dưới đây là thông tin tài khoản:</p>
-          <div style="background: #16213e; border-radius: 12px; padding: 20px; margin-bottom: 24px; border: 1px solid #2d3748;">
-            <table style="width: 100%; border-collapse: collapse;">
-              <tr>
-                <td style="padding: 8px 0; font-size: 13px; color: #a0aec0; width: 120px;">👤 Tên đăng nhập</td>
-                <td style="padding: 8px 0; font-size: 14px; font-weight: 600; color: #e2e8f0;">${username}</td>
-              </tr>
-              <tr>
-                <td style="padding: 8px 0; font-size: 13px; color: #a0aec0;">📧 Email</td>
-                <td style="padding: 8px 0; font-size: 14px; font-weight: 600; color: #e2e8f0;">${email}</td>
-              </tr>
-              <tr>
-                <td style="padding: 8px 0; font-size: 13px; color: #a0aec0;">🏷️ Tên hiển thị</td>
-                <td style="padding: 8px 0; font-size: 14px; font-weight: 600; color: #e2e8f0;">${displayName || username}</td>
-              </tr>
-              <tr>
-                <td style="padding: 8px 0; font-size: 13px; color: #a0aec0;">📅 Ngày đăng ký</td>
-                <td style="padding: 8px 0; font-size: 14px; font-weight: 600; color: #e2e8f0;">${now}</td>
-              </tr>
-            </table>
-          </div>
-          <div style="text-align: center; margin-bottom: 24px;">
-            <a href="${loginUrl}" style="display: inline-block; padding: 12px 32px; background: linear-gradient(135deg, #6366f1, #8b5cf6); color: #fff; font-size: 15px; font-weight: 700; text-decoration: none; border-radius: 8px; letter-spacing: 0.5px;">🔑 Đăng nhập ngay</a>
-          </div>
-          <p style="margin: 0 0 8px; font-size: 13px; color: #a0aec0;">Hoặc truy cập link: <a href="${loginUrl}" style="color: #a78bfa; text-decoration: underline;">${loginUrl}</a></p>
-          <p style="margin: 0; font-size: 13px; color: #718096;">Nếu bạn không thực hiện đăng ký này, vui lòng liên hệ quản trị viên.</p>
-        </div>
-        <div style="padding: 16px 24px; background: rgba(0,0,0,0.2); text-align: center; font-size: 12px; color: #718096;">
-          © ${new Date().getFullYear()} Album Photo Studio — Chia sẻ Album ảnh từ Google Drive
-        </div>
-      </div>
-    `,
+    from, to: email, subject: '🎉 Chào mừng bạn đến với Album Photo Studio!',
+    text: `Xin chào ${displayName || username},\nTài khoản của bạn đã được tạo thành công.\n${rows.map(([label, value]) => `${label}: ${value}`).join('\n')}\nĐăng nhập: ${loginUrl}\nNếu bạn không đăng ký, vui lòng liên hệ quản trị viên.`,
+    html: renderEmail('Đăng ký tài khoản thành công', paragraph(`Xin chào ${displayName || username},`)
+      + paragraph('Tài khoản của bạn đã được tạo thành công.') + details(rows)
+      + button(loginUrl, 'Đăng nhập ngay') + paragraph('Nếu bạn không đăng ký, vui lòng liên hệ quản trị viên.')),
   });
 }
 
-// Send registration notification email to all admins
 async function sendRegistrationAdminEmail({ username, email, displayName }) {
   const { transporter, from } = await getMailer();
   const now = new Date().toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' });
-
-  // Get all admin emails
   const admins = await db.prepare("SELECT email FROM users WHERE role = 'admin' AND email IS NOT NULL").all();
-  if (!admins || admins.length === 0) return;
-
-  const adminEmails = admins.map(a => a.email).filter(Boolean);
-  if (adminEmails.length === 0) return;
-
+  const adminEmails = (admins || []).map(admin => admin.email).filter(Boolean);
+  if (!adminEmails.length) return;
+  const rows = [['Tên đăng nhập', username], ['Email', email], ['Tên hiển thị', displayName || username], ['Thời gian', now]];
   await transporter.sendMail({
-    from, to: adminEmails.join(', '),
-    subject: `👤 Thành viên mới đăng ký: ${username} - Album Photo Studio`,
-    html: `
-      <div style="font-family: 'Segoe UI', Arial, sans-serif; max-width: 480px; margin: 0 auto; background: #1a1a2e; color: #e2e8f0; border-radius: 16px; overflow: hidden; border: 1px solid #2d3748;">
-        <div style="background: linear-gradient(135deg, #ed8936, #dd6b20); padding: 28px; text-align: center;">
-          <h1 style="margin: 0; font-size: 24px; color: #fff;">📸 Album Photo Studio</h1>
-          <p style="margin: 8px 0 0; color: rgba(255,255,255,0.9); font-size: 14px;">Thông báo thành viên mới</p>
-        </div>
-        <div style="padding: 32px 24px;">
-          <p style="margin: 0 0 16px; font-size: 15px;">Xin chào Admin,</p>
-          <p style="margin: 0 0 24px; font-size: 15px;">Có một thành viên mới vừa đăng ký tài khoản trên hệ thống:</p>
-          <div style="background: #16213e; border-radius: 12px; padding: 20px; margin-bottom: 24px; border: 1px solid #2d3748;">
-            <table style="width: 100%; border-collapse: collapse;">
-              <tr>
-                <td style="padding: 8px 0; font-size: 13px; color: #a0aec0; width: 120px;">👤 Tên đăng nhập</td>
-                <td style="padding: 8px 0; font-size: 14px; font-weight: 600; color: #e2e8f0;">${username}</td>
-              </tr>
-              <tr>
-                <td style="padding: 8px 0; font-size: 13px; color: #a0aec0;">📧 Email</td>
-                <td style="padding: 8px 0; font-size: 14px; font-weight: 600; color: #e2e8f0;">${email}</td>
-              </tr>
-              <tr>
-                <td style="padding: 8px 0; font-size: 13px; color: #a0aec0;">🏷️ Tên hiển thị</td>
-                <td style="padding: 8px 0; font-size: 14px; font-weight: 600; color: #e2e8f0;">${displayName || username}</td>
-              </tr>
-              <tr>
-                <td style="padding: 8px 0; font-size: 13px; color: #a0aec0;">📅 Thời gian</td>
-                <td style="padding: 8px 0; font-size: 14px; font-weight: 600; color: #e2e8f0;">${now}</td>
-              </tr>
-            </table>
-          </div>
-          <p style="margin: 0; font-size: 13px; color: #a0aec0;">Bạn có thể quản lý thành viên tại trang <strong style="color: #ed8936;">Admin Users</strong>.</p>
-        </div>
-        <div style="padding: 16px 24px; background: rgba(0,0,0,0.2); text-align: center; font-size: 12px; color: #718096;">
-          © ${new Date().getFullYear()} Album Photo Studio — Chia sẻ Album ảnh từ Google Drive
-        </div>
-      </div>
-    `,
+    from, to: adminEmails.join(', '), subject: `👤 Thành viên mới đăng ký: ${username} - Album Photo Studio`,
+    text: `Có một thành viên mới đăng ký:\n${rows.map(([label, value]) => `${label}: ${value}`).join('\n')}`,
+    html: renderEmail('Thành viên mới đăng ký', paragraph('Có một thành viên mới đăng ký tài khoản trên hệ thống.') + details(rows)),
   });
 }
 
-async function sendSupportAdminEmail({ visitorName, contact, message, createdAt }) {
-  const superAdmin = await db.prepare("SELECT email FROM users WHERE email = ? AND role = 'admin'").get(superAdminEmail);
-  if (!superAdmin) throw new Error('Không tìm thấy tài khoản superadmin để nhận thông báo');
+async function getSuperAdmin() {
+  const admin = await db.prepare("SELECT email FROM users WHERE email = ? AND role = 'admin'").get(superAdminEmail);
+  if (!admin) throw new Error('Không tìm thấy tài khoản superadmin để nhận thông báo');
+  return admin.email;
+}
+
+async function sendSupportEmail(to, subject, text, html) {
   const { transporter, from } = await getMailer();
-  const siteUrl = (process.env.APP_URL || 'https://album-nsg.vercel.app').trim().replace(/\/+$/, '');
-  const result = await transporter.sendMail({
-    from, to: superAdmin.email,
-    subject: 'Có tin nhắn hỗ trợ mới - Album Photo Studio',
-    text: [
-      `Người gửi: ${visitorName || 'Khách'}`,
-      `Liên hệ: ${contact || 'Không cung cấp'}`,
-      `Thời gian: ${createdAt}`,
-      '',
-      'Nội dung tin nhắn:',
-      message,
-      '',
-      `Xem và trả lời: ${siteUrl}/admin-support`,
-    ].join('\n'),
-  });
-  if (!result.accepted?.length || result.rejected?.length) throw new Error('Email superadmin không được chấp nhận');
+  const result = await transporter.sendMail({ from, to, subject, text, html });
+  if (!result.accepted?.length || result.rejected?.length) throw new Error('Email hỗ trợ không được chấp nhận');
+}
+
+async function sendSupportAdminEmail({ visitorName, contact, message, createdAt }) {
+  const recipient = await getSuperAdmin();
+  const rows = [['Người gửi', visitorName || 'Khách'], ['Liên hệ', contact || 'Không cung cấp'], ['Thời gian', createdAt]];
+  const url = `${siteUrl()}/admin-support`;
+  await sendSupportEmail(recipient, 'Có tin nhắn hỗ trợ mới - Album Photo Studio',
+    `${rows.map(([label, value]) => `${label}: ${value}`).join('\n')}\n\nNội dung tin nhắn:\n${message}\n\nXem và trả lời: ${url}`,
+    renderEmail('Tin nhắn hỗ trợ mới', details(rows) + paragraph('Nội dung tin nhắn:') + card(escapeHtml(message).replace(/\n/g, '<br>')) + button(url, 'Xem và trả lời')));
 }
 
 async function sendSupportReplyEmail({ visitorName, contact, message }) {
   if (!isValidSupportEmail(contact)) throw new Error('Khách hàng chưa cung cấp email hợp lệ');
-  const { transporter, from } = await getMailer();
-  const siteUrl = (process.env.APP_URL || 'https://album-nsg.vercel.app').trim().replace(/\/+$/, '');
-  const result = await transporter.sendMail({
-    from, to: { address: contact },
-    subject: 'Phản hồi hỗ trợ - Album Photo Studio',
-    text: [
-      `Xin chào ${visitorName || 'bạn'},`,
-      '',
-      'Quản trị viên đã phản hồi tin nhắn của bạn:',
-      message,
-      '',
-      `Xem hội thoại trên trình duyệt đã gửi tin nhắn: ${siteUrl}/`,
-    ].join('\n'),
-  });
-  if (!result.accepted?.length || result.rejected?.length) throw new Error('Email khách hàng không được chấp nhận');
+  const url = `${siteUrl()}/`;
+  await sendSupportEmail({ address: contact }, 'Phản hồi hỗ trợ - Album Photo Studio',
+    `Xin chào ${visitorName || 'bạn'},\n\nQuản trị viên đã phản hồi tin nhắn của bạn:\n${message}\n\nXem hội thoại trên trình duyệt đã gửi tin nhắn: ${url}`,
+    renderEmail('Phản hồi hỗ trợ', paragraph(`Xin chào ${visitorName || 'bạn'},`)
+      + paragraph('Quản trị viên đã phản hồi tin nhắn của bạn:') + card(escapeHtml(message).replace(/\n/g, '<br>'))
+      + paragraph('Mở trang web trên trình duyệt bạn đã dùng để xem hội thoại.') + button(url, 'Mở trang hỗ trợ')));
 }
 
-module.exports = { getSmtpSettings, saveSmtpSettings, sendResetOTP, sendTestEmail, sendRegistrationUserEmail, sendRegistrationAdminEmail, sendSupportAdminEmail, sendSupportReplyEmail };
+async function sendSupportTranscriptEmail({ recipient, visitorName, contact, messages }) {
+  if (!isValidSupportEmail(contact)) throw new Error('Khách hàng chưa cung cấp email hợp lệ');
+  if (!['visitor', 'admin'].includes(recipient)) throw new Error('Người nhận email không hợp lệ');
+  const to = recipient === 'admin' ? await getSuperAdmin() : { address: contact };
+  const url = recipient === 'admin' ? `${siteUrl()}/admin-support` : `${siteUrl()}/`;
+  const lines = messages.map(message => `${message.sender === 'admin' ? 'Quản trị viên' : visitorName || 'Khách'} (${message.created_at}):\n${message.body}`);
+  const messageHtml = messages.map(message => card(`<strong>${escapeHtml(message.sender === 'admin' ? 'Quản trị viên' : visitorName || 'Khách')}</strong> <span style="font-size:12px;color:#64748b;">${escapeHtml(message.created_at)}</span><br>${escapeHtml(message.body).replace(/\n/g, '<br>')}`)).join('');
+  await sendSupportEmail(to, 'Tổng hợp hội thoại hỗ trợ - Album Photo Studio',
+    `Tổng hợp hội thoại hỗ trợ với ${visitorName || 'Khách'} (${contact}):\n\n${lines.join('\n\n')}\n\nXem hội thoại: ${url}`,
+    renderEmail('Tổng hợp hội thoại hỗ trợ', paragraph(`Hội thoại với ${visitorName || 'Khách'} (${contact}):`) + messageHtml + button(url, 'Xem hội thoại')));
+}
+
+module.exports = { getSmtpSettings, saveSmtpSettings, sendResetOTP, sendTestEmail, sendRegistrationUserEmail, sendRegistrationAdminEmail, sendSupportAdminEmail, sendSupportReplyEmail, sendSupportTranscriptEmail };

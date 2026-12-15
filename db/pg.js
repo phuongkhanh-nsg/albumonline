@@ -117,6 +117,7 @@ async function initPg() {
       contact TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL
     )
   `);
+  await p.query("ALTER TABLE support_conversations ADD COLUMN IF NOT EXISTS first_notification_request_id TEXT NOT NULL DEFAULT ''");
   await p.query(`
     CREATE TABLE IF NOT EXISTS support_messages (
       id SERIAL PRIMARY KEY, request_id TEXT NOT NULL UNIQUE,
@@ -127,6 +128,17 @@ async function initPg() {
   `);
   await p.query('CREATE INDEX IF NOT EXISTS support_messages_conversation_idx ON support_messages(conversation_id, id)');
   await p.query('ALTER TABLE support_messages ADD COLUMN IF NOT EXISTS email_attempted_at TEXT');
+  await p.query(`
+    CREATE TABLE IF NOT EXISTS support_conversation_endings (
+      id SERIAL PRIMARY KEY, request_id TEXT NOT NULL UNIQUE,
+      conversation_id TEXT NOT NULL REFERENCES support_conversations(id) ON DELETE CASCADE,
+      last_message_id INTEGER NOT NULL, created_at TEXT NOT NULL, send_transcript INTEGER NOT NULL,
+      visitor_status TEXT NOT NULL, admin_status TEXT NOT NULL,
+      visitor_attempted_at TEXT, admin_attempted_at TEXT,
+      UNIQUE (conversation_id, last_message_id)
+    )
+  `);
+  await p.query('CREATE INDEX IF NOT EXISTS support_endings_conversation_idx ON support_conversation_endings(conversation_id, id)');
   await p.query(`
     CREATE TABLE IF NOT EXISTS support_admin_reads (
       conversation_id TEXT NOT NULL REFERENCES support_conversations(id) ON DELETE CASCADE,

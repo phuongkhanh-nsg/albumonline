@@ -3,7 +3,7 @@ const crypto = require('crypto');
 const { waitUntil } = require('@vercel/functions');
 const db = require('../db/database');
 const { requireAuth } = require('../middleware/auth');
-const { sendSupportAdminEmail, sendSupportReplyEmail } = require('../services/emailService');
+const { sendSupportAdminEmail, sendSupportReplyEmail, sendSupportTranscriptEmail } = require('../services/emailService');
 const { isValidSupportEmail } = require('../services/supportEmail');
 const superAdminEmail = require('../config/superAdmin');
 
@@ -74,6 +74,31 @@ function dispatchEmail(messageId, attemptedAt) {
   }));
 }
 
+function dispatchTranscript(endingId, recipient, attemptedAt) {
+  const statusColumn = recipient === 'visitor' ? 'visitor_status' : 'admin_status';
+  const attemptColumn = recipient === 'visitor' ? 'visitor_attempted_at' : 'admin_attempted_at';
+  const job = (async () => {
+    try {
+      const ending = await db.prepare(`
+        SELECT e.conversation_id, e.last_message_id, c.visitor_name, c.contact
+        FROM support_conversation_endings e JOIN support_conversations c ON c.id = e.conversation_id
+        WHERE e.id = ?
+      `).get(endingId);
+      if (!ending) throw new Error('Không tìm thấy hội thoại đã kết thúc');
+      const messages = await db.prepare(`
+        SELECT sender, body, created_at FROM support_messages
+        WHERE conversation_id = ? AND id <= ? ORDER BY id
+      `).all(ending.conversation_id, ending.last_message_id);
+      await sendSupportTranscriptEmail({ recipient, visitorName: ending.visitor_name, contact: ending.contact, messages });
+      await db.prepare(`UPDATE support_conversation_endings SET ${statusColumn} = 'sent' WHERE id = ? AND ${attemptColumn} = ?`).run(endingId, attemptedAt);
+    } catch (err) {
+      console.error('Support transcript email error:', err.message);
+      await db.prepare(`UPDATE support_conversation_endings SET ${statusColumn} = 'failed' WHERE id = ? AND ${attemptColumn} = ?`).run(endingId, attemptedAt);
+    }
+  })();
+  waitUntil(job.catch(err => console.error('Could not update transcript email status:', err)));
+}
+
 router.get('/visitor/:id/messages', async (req, res) => {
   try {
     const conversation = await visitorConversation(req);
@@ -82,6 +107,19 @@ router.get('/visitor/:id/messages', async (req, res) => {
     const messages = await db.prepare(`
       SELECT id, sender, body, created_at FROM support_messages WHERE conversation_id = ? ORDER BY id
     `).all(req.params.id);
+    const ending = await db.prepare(`
+      SELECT request_id, last_message_id, visitor_status, admin_status, visitor_attempted_at, admin_attempted_at
+      FROM support_conversation_endings WHERE conversation_id = ? ORDER BY id DESC LIMIT 1
+    `).get(req.params.id);
+    const closed = !!ending && (!messages.length || Number(messages.at(-1).id) <= Number(ending.last_message_id));
+    res.set('X-Support-Closed', String(closed));
+    if (ending) {
+      res.set('X-Support-Ending', ending.request_id);
+      res.set('X-Support-Visitor-Email', ending.visitor_status);
+      res.set('X-Support-Admin-Email', ending.admin_status);
+      res.set('X-Support-Visitor-Attempt', ending.visitor_attempted_at || '');
+      res.set('X-Support-Admin-Attempt', ending.admin_attempted_at || '');
+    }
     res.json(messages);
   } catch (err) {
     console.error('Get support messages error:', err);
@@ -120,9 +158,9 @@ router.post('/visitor/:id/messages', async (req, res) => {
     let conversation = existingConversation;
     if (!conversation) {
       conversation = await db.prepare(`
-        INSERT INTO support_conversations (id, token_hash, visitor_name, contact, created_at)
-        VALUES (?, ?, ?, ?, ?) ON CONFLICT (id) DO NOTHING RETURNING *
-      `).get(req.params.id, tokenHash(token), name.trim(), suppliedEmail, new Date().toISOString());
+        INSERT INTO support_conversations (id, token_hash, visitor_name, contact, created_at, first_notification_request_id)
+        VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (id) DO NOTHING RETURNING *
+      `).get(req.params.id, tokenHash(token), name.trim(), suppliedEmail, new Date().toISOString(), requestId);
       if (!conversation) conversation = await visitorConversation(req);
     }
     if (!conversation) return res.status(404).json({ error: 'Không tìm thấy hội thoại' });
@@ -145,13 +183,14 @@ router.post('/visitor/:id/messages', async (req, res) => {
     `).get(req.params.id, new Date(Date.now() - 60000).toISOString());
     if (Number(recent.count) >= 6) return res.status(429).json({ error: 'Bạn gửi quá nhanh, vui lòng thử lại sau' });
     const now = new Date().toISOString();
+    const notify = conversation.first_notification_request_id === requestId;
     const inserted = await db.prepare(`
       INSERT INTO support_messages (request_id, conversation_id, sender, body, created_at, email_status, email_attempted_at)
-      VALUES (?, ?, 'visitor', ?, ?, 'pending', ?) ON CONFLICT (request_id) DO NOTHING RETURNING id
-    `).get(requestId, req.params.id, message.trim(), now, now);
+      VALUES (?, ?, 'visitor', ?, ?, ?, ?) ON CONFLICT (request_id) DO NOTHING RETURNING id
+    `).get(requestId, req.params.id, message.trim(), now, notify ? 'pending' : 'not_required', notify ? now : null);
     if (inserted) {
-      dispatchEmail(inserted.id, now);
-      return res.json({ id: inserted.id, emailStatus: 'pending' });
+      if (notify) dispatchEmail(inserted.id, now);
+      return res.json({ id: inserted.id, emailStatus: notify ? 'pending' : 'not_required' });
     }
     const saved = await db.prepare('SELECT id, conversation_id, sender, email_status FROM support_messages WHERE request_id = ?').get(requestId);
     if (!saved || saved.conversation_id !== req.params.id || saved.sender !== 'visitor') return res.status(409).json({ error: 'Mã tin nhắn đã được sử dụng' });
@@ -159,6 +198,71 @@ router.post('/visitor/:id/messages', async (req, res) => {
   } catch (err) {
     console.error('Send support message error:', err);
     res.status(500).json({ error: 'Không thể gửi tin nhắn hỗ trợ' });
+  }
+});
+
+router.post('/visitor/:id/end', async (req, res) => {
+  try {
+    const conversation = await visitorConversation(req);
+    if (!conversation) return res.status(404).json({ error: 'Không tìm thấy hội thoại' });
+    const { requestId, sendTranscript } = req.body || {};
+    if (!idPattern.test(requestId || '') || typeof sendTranscript !== 'boolean') return res.status(400).json({ error: 'Yêu cầu không hợp lệ' });
+    if (sendTranscript && !isValidSupportEmail(conversation.contact)) return res.status(400).json({ error: 'Vui lòng cung cấp email hợp lệ trước khi gửi bản tổng hợp' });
+    const now = new Date().toISOString();
+    const state = sendTranscript ? 'pending' : 'skipped';
+    const inserted = await db.prepare(`
+      INSERT INTO support_conversation_endings
+        (request_id, conversation_id, last_message_id, created_at, send_transcript, visitor_status, admin_status, visitor_attempted_at, admin_attempted_at)
+      SELECT ?, ?, MAX(id), ?, ?, ?, ?, ?, ? FROM support_messages WHERE conversation_id = ?
+      HAVING COUNT(*) > 0
+      ON CONFLICT DO NOTHING RETURNING id, visitor_status, admin_status
+    `).get(requestId, req.params.id, now, sendTranscript ? 1 : 0, state, state, sendTranscript ? now : null, sendTranscript ? now : null, req.params.id);
+    if (inserted) {
+      if (sendTranscript) {
+        dispatchTranscript(inserted.id, 'visitor', now);
+        dispatchTranscript(inserted.id, 'admin', now);
+      }
+      return res.json({ visitorStatus: inserted.visitor_status, adminStatus: inserted.admin_status });
+    }
+    const existing = await db.prepare(`
+      SELECT conversation_id, send_transcript, visitor_status, admin_status
+      FROM support_conversation_endings WHERE request_id = ?
+    `).get(requestId);
+    if (!existing || existing.conversation_id !== req.params.id || Number(existing.send_transcript) !== Number(sendTranscript)) {
+      return res.status(409).json({ error: 'Hội thoại đã kết thúc; hãy gửi tin nhắn mới để tiếp tục' });
+    }
+    res.json({ visitorStatus: existing.visitor_status, adminStatus: existing.admin_status });
+  } catch (err) {
+    console.error('End support conversation error:', err);
+    res.status(500).json({ error: 'Không thể kết thúc hội thoại' });
+  }
+});
+
+router.post('/visitor/:id/endings/:requestId/retry', async (req, res) => {
+  try {
+    if (!await visitorConversation(req)) return res.status(404).json({ error: 'Không tìm thấy hội thoại' });
+    const ending = await db.prepare(`
+      SELECT id, send_transcript FROM support_conversation_endings WHERE request_id = ? AND conversation_id = ?
+    `).get(req.params.requestId, req.params.id);
+    if (!ending || !ending.send_transcript) return res.status(404).json({ error: 'Không tìm thấy bản tổng hợp' });
+    const now = new Date().toISOString();
+    const staleBefore = new Date(Date.now() - 120000).toISOString();
+    for (const recipient of ['visitor', 'admin']) {
+      const statusColumn = recipient === 'visitor' ? 'visitor_status' : 'admin_status';
+      const attemptColumn = recipient === 'visitor' ? 'visitor_attempted_at' : 'admin_attempted_at';
+      const claimed = await db.prepare(`
+        UPDATE support_conversation_endings SET ${statusColumn} = 'pending', ${attemptColumn} = ?
+        WHERE id = ? AND (${statusColumn} = 'failed' OR
+          (${statusColumn} = 'pending' AND COALESCE(${attemptColumn}, created_at) < ?)) RETURNING id
+      `).get(now, ending.id, staleBefore);
+      if (claimed) dispatchTranscript(ending.id, recipient, now);
+    }
+    const current = await db.prepare('SELECT visitor_status, admin_status FROM support_conversation_endings WHERE id = ?').get(ending.id);
+    if (!current) return res.status(404).json({ error: 'Không tìm thấy bản tổng hợp' });
+    res.json({ visitorStatus: current.visitor_status, adminStatus: current.admin_status });
+  } catch (err) {
+    console.error('Retry support transcript error:', err);
+    res.status(500).json({ error: 'Không thể gửi lại bản tổng hợp' });
   }
 });
 
@@ -258,6 +362,7 @@ router.post('/admin/messages/:id/retry-email', requireAuth, adminOnly, async (re
     const message = await db.prepare('SELECT id, email_status FROM support_messages WHERE id = ?').get(req.params.id);
     if (!message) return res.status(404).json({ error: 'Không tìm thấy tin nhắn' });
     if (message.email_status === 'sent') return res.json({ emailStatus: 'sent' });
+    if (message.email_status === 'not_required') return res.status(409).json({ error: 'Tin nhắn này không có email thông báo cần gửi lại' });
     const now = new Date().toISOString();
     const staleBefore = new Date(Date.now() - 120000).toISOString();
     const claimed = await db.prepare(`
@@ -292,6 +397,18 @@ router.delete('/admin/conversations/:id/messages/:messageId', requireAuth, admin
   } catch (err) {
     console.error('Delete support message error:', err);
     res.status(500).json({ error: 'Không thể xóa tin nhắn' });
+  }
+});
+
+router.delete('/admin/conversations/:id', requireAuth, adminOnly, async (req, res) => {
+  try {
+    if (req.supportAdmin.email !== superAdminEmail) return res.status(403).json({ error: 'Chỉ superadmin mới được xóa hội thoại' });
+    const deleted = await db.prepare('DELETE FROM support_conversations WHERE id = ? RETURNING id').get(req.params.id);
+    if (!deleted) return res.status(404).json({ error: 'Không tìm thấy hội thoại' });
+    res.json({ success: true });
+  } catch (err) {
+    console.error('Delete support conversation error:', err);
+    res.status(500).json({ error: 'Không thể xóa hội thoại' });
   }
 });
 

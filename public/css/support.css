@@ -111,6 +111,35 @@
 .support-form button:disabled, #supportReplyForm button:disabled {
   opacity: .6;
 }
+.support-ending {
+  padding: 0 1rem 1rem;
+  color: #52657e;
+  font-size: .78rem;
+}
+.support-ending-status:not(:empty) {
+  margin-bottom: .6rem;
+}
+.support-ending-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
+.support-ending-actions[hidden], .support-ending[hidden] {
+  display: none;
+}
+.support-ending button {
+  padding: .5rem .65rem;
+  border: 1px solid #bfdbfe;
+  border-radius: 8px;
+  background: #f8fbff;
+  color: #1d4ed8;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.support-ending button:disabled {
+  opacity: .6;
+}
 .support-admin {
   max-width: 1440px;
   padding: 2.5rem 2rem 6rem;
@@ -193,6 +222,25 @@
 }
 .support-list-header {
   justify-content: space-between;
+}
+.support-delete-conversation {
+  margin-left: auto;
+  padding: .5rem .75rem;
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+  background: #fff;
+  color: #b91c1c;
+  font: inherit;
+  font-size: .75rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.support-delete-conversation:hover {
+  background: #fef2f2;
+}
+.support-delete-conversation:disabled {
+  opacity: .6;
+  cursor: wait;
 }
 .support-list-header h2, .support-thread-header h2 {
   margin: 0 0 .25rem;

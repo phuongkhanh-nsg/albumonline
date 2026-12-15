@@ -80,3 +80,23 @@ test('support email reports missing superadmin and SMTP rejection', async () => 
   await assert.rejects(service.sendSupportAdminEmail({ message: 'x' }));
   await assert.rejects(service.sendSupportReplyEmail({ contact: 'visitor@example.test', message: 'x' }));
 });
+
+test('all email templates use the shared design and escape user content', async () => {
+  const { service, messages } = createEmailService('');
+  const unsafe = '<img src=x onerror=alert(1)>';
+  await service.sendRegistrationUserEmail({ username: unsafe, email: 'visitor@example.test', displayName: unsafe });
+  await service.sendSupportAdminEmail({ visitorName: unsafe, contact: 'visitor@example.test', message: unsafe, createdAt: '2026-01-01' });
+  await service.sendSupportReplyEmail({ visitorName: unsafe, contact: 'visitor@example.test', message: unsafe });
+  await service.sendSupportTranscriptEmail({ recipient: 'visitor', visitorName: unsafe, contact: 'visitor@example.test',
+    messages: [{ sender: 'visitor', body: unsafe, created_at: '2026-01-01' }] });
+  await service.sendSupportTranscriptEmail({ recipient: 'admin', visitorName: 'Lan', contact: 'visitor@example.test', messages: [] });
+  assert.equal(messages[3].to.address, 'visitor@example.test');
+  assert.equal(messages[4].to, require('../config/superAdmin'));
+  for (const message of messages) {
+    assert.match(message.html, /ALBUM PHOTO STUDIO/);
+    assert.match(message.html, /#1d4ed8/);
+    assert.doesNotMatch(message.html, /<img src=x/);
+  }
+  assert.match(messages[1].html, /&lt;img/);
+  assert.match(messages[1].text, /<img/);
+});

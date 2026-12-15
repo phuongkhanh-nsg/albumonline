@@ -90,6 +90,15 @@ db.exec(`
     email_status TEXT NOT NULL DEFAULT ''
   );
   CREATE INDEX IF NOT EXISTS support_messages_conversation_idx ON support_messages(conversation_id, id);
+  CREATE TABLE IF NOT EXISTS support_conversation_endings (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, request_id TEXT NOT NULL UNIQUE,
+    conversation_id TEXT NOT NULL REFERENCES support_conversations(id) ON DELETE CASCADE,
+    last_message_id INTEGER NOT NULL, created_at TEXT NOT NULL, send_transcript INTEGER NOT NULL,
+    visitor_status TEXT NOT NULL, admin_status TEXT NOT NULL,
+    visitor_attempted_at TEXT, admin_attempted_at TEXT,
+    UNIQUE (conversation_id, last_message_id)
+  );
+  CREATE INDEX IF NOT EXISTS support_endings_conversation_idx ON support_conversation_endings(conversation_id, id);
   CREATE TABLE IF NOT EXISTS support_admin_reads (
     conversation_id TEXT NOT NULL REFERENCES support_conversations(id) ON DELETE CASCADE,
     admin_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -128,6 +137,8 @@ db.exec(`
 
 const submissionColumns = new Set(db.prepare('PRAGMA table_info(selection_submissions)').all().map(column => column.name));
 const supportMessageColumns = new Set(db.prepare('PRAGMA table_info(support_messages)').all().map(column => column.name));
+const supportConversationColumns = new Set(db.prepare('PRAGMA table_info(support_conversations)').all().map(column => column.name));
+if (!supportConversationColumns.has('first_notification_request_id')) db.exec("ALTER TABLE support_conversations ADD COLUMN first_notification_request_id TEXT NOT NULL DEFAULT ''");
 if (!supportMessageColumns.has('email_attempted_at')) db.exec('ALTER TABLE support_messages ADD COLUMN email_attempted_at TEXT');
 if (!submissionColumns.has('read_at')) db.exec('ALTER TABLE selection_submissions ADD COLUMN read_at DATETIME');
 if (!submissionColumns.has('revision')) db.exec('ALTER TABLE selection_submissions ADD COLUMN revision INTEGER NOT NULL DEFAULT 1');
