@@ -1,5 +1,7 @@
 const nodemailer = require('nodemailer');
 const db = require('../db/database');
+const superAdminEmail = require('../config/superAdmin');
+const { isValidSupportEmail } = require('./supportEmail');
 
 // Cached transporter and settings for speed
 let cachedTransporter = null;
@@ -52,6 +54,8 @@ async function getMailer() {
       pool: true,
       maxConnections: 5,
       maxMessages: 100,
+      connectionTimeout: 20000,
+      dnsTimeout: 10000,
       greetingTimeout: 10000,
       socketTimeout: 30000,
       auth: {
@@ -224,16 +228,45 @@ async function sendRegistrationAdminEmail({ username, email, displayName }) {
   });
 }
 
-async function sendSupportAdminEmail() {
-  const admins = await db.prepare("SELECT email FROM users WHERE role = 'admin' AND email IS NOT NULL AND email <> ''").all();
-  if (!admins.length) throw new Error('Không có email quản trị viên để nhận thông báo');
+async function sendSupportAdminEmail({ visitorName, contact, message, createdAt }) {
+  const superAdmin = await db.prepare("SELECT email FROM users WHERE email = ? AND role = 'admin'").get(superAdminEmail);
+  if (!superAdmin) throw new Error('Không tìm thấy tài khoản superadmin để nhận thông báo');
   const { transporter, from } = await getMailer();
+  const siteUrl = (process.env.APP_URL || 'https://album-nsg.vercel.app').trim().replace(/\/+$/, '');
   const result = await transporter.sendMail({
-    from, bcc: admins.map(admin => admin.email),
+    from, to: superAdmin.email,
     subject: 'Có tin nhắn hỗ trợ mới - Album Photo Studio',
-    text: 'Có tin nhắn hỗ trợ mới. Vui lòng đăng nhập vào trang quản trị để xem và trả lời.',
+    text: [
+      `Người gửi: ${visitorName || 'Khách'}`,
+      `Liên hệ: ${contact || 'Không cung cấp'}`,
+      `Thời gian: ${createdAt}`,
+      '',
+      'Nội dung tin nhắn:',
+      message,
+      '',
+      `Xem và trả lời: ${siteUrl}/admin-support`,
+    ].join('\n'),
   });
-  if (result.rejected && result.rejected.length) throw new Error('Một số email quản trị viên bị từ chối');
+  if (!result.accepted?.length || result.rejected?.length) throw new Error('Email superadmin không được chấp nhận');
 }
 
-module.exports = { getSmtpSettings, saveSmtpSettings, sendResetOTP, sendTestEmail, sendRegistrationUserEmail, sendRegistrationAdminEmail, sendSupportAdminEmail };
+async function sendSupportReplyEmail({ visitorName, contact, message }) {
+  if (!isValidSupportEmail(contact)) throw new Error('Khách hàng chưa cung cấp email hợp lệ');
+  const { transporter, from } = await getMailer();
+  const siteUrl = (process.env.APP_URL || 'https://album-nsg.vercel.app').trim().replace(/\/+$/, '');
+  const result = await transporter.sendMail({
+    from, to: { address: contact },
+    subject: 'Phản hồi hỗ trợ - Album Photo Studio',
+    text: [
+      `Xin chào ${visitorName || 'bạn'},`,
+      '',
+      'Quản trị viên đã phản hồi tin nhắn của bạn:',
+      message,
+      '',
+      `Xem hội thoại trên trình duyệt đã gửi tin nhắn: ${siteUrl}/`,
+    ].join('\n'),
+  });
+  if (!result.accepted?.length || result.rejected?.length) throw new Error('Email khách hàng không được chấp nhận');
+}
+
+module.exports = { getSmtpSettings, saveSmtpSettings, sendResetOTP, sendTestEmail, sendRegistrationUserEmail, sendRegistrationAdminEmail, sendSupportAdminEmail, sendSupportReplyEmail };

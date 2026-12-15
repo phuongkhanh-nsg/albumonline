@@ -55,7 +55,7 @@
           thread.hidden = false;
           thread.textContent = 'Đang tải tin nhắn...';
           form.hidden = true;
-          loadThread();
+          loadThread(true);
           loadList();
         });
         list.appendChild(button);
@@ -68,7 +68,7 @@
     }
   }
 
-  async function loadThread() {
+  async function loadThread(markRead = false) {
     if (!selected) return;
     const id = selected;
     try {
@@ -85,15 +85,15 @@
         const text = document.createElement('p');
         text.textContent = message.body;
         item.appendChild(text);
-        if (message.sender === 'visitor' && message.email_status !== 'sent') {
+        if (message.email_status === 'failed' || (message.email_status === 'pending' && Date.now() - Date.parse(message.email_attempted_at || message.created_at) > 120000)) {
           const retry = document.createElement('button');
           retry.type = 'button';
-          retry.textContent = 'Email chưa gửi được — thử lại';
+          retry.textContent = message.sender === 'admin' ? 'Email khách hàng chưa gửi được — thử lại' : 'Email thông báo chưa gửi được — thử lại';
           retry.addEventListener('click', async () => {
             retry.disabled = true;
             try {
               const result = await api(`/api/support/admin/messages/${encodeURIComponent(message.id)}/retry-email`, { method: 'POST' });
-              status.textContent = result.emailStatus === 'sent' ? 'Đã gửi lại email thông báo.' : 'Không gửi được email; kiểm tra cấu hình SMTP.';
+              status.textContent = result.emailStatus === 'pending' ? 'Đang gửi lại email.' : result.emailStatus === 'sent' ? 'Đã gửi lại email.' : 'Không gửi được email; kiểm tra cấu hình SMTP.';
               await loadThread();
             } catch (error) {
               status.textContent = error.message;
@@ -102,11 +102,30 @@
           });
           item.appendChild(retry);
         }
+        if (data.canDelete && message.sender === 'visitor') {
+          const remove = document.createElement('button');
+          remove.type = 'button';
+          remove.textContent = 'Xóa tin nhắn';
+          remove.addEventListener('click', async () => {
+            if (!confirm('Xóa tin nhắn này? Không thể hoàn tác.')) return;
+            remove.disabled = true;
+            try {
+              await api(`/api/support/admin/conversations/${encodeURIComponent(id)}/messages/${encodeURIComponent(message.id)}`, { method: 'DELETE' });
+              status.textContent = 'Đã xóa tin nhắn.';
+              await Promise.all([loadThread(), loadList()]);
+              await refreshSelectionNotifications();
+            } catch (error) {
+              status.textContent = error.message;
+              remove.disabled = false;
+            }
+          });
+          item.appendChild(remove);
+        }
         thread.appendChild(item);
       });
       form.hidden = false;
       const last = data.messages.at(-1);
-      if (last) {
+      if (last && markRead) {
         await api(`/api/support/admin/conversations/${encodeURIComponent(id)}/read`, {
           method: 'POST', body: JSON.stringify({ lastMessageId: last.id }),
         });
@@ -131,14 +150,15 @@
         requestId = randomId();
         pendingText = message;
       }
-      await api(`/api/support/admin/conversations/${encodeURIComponent(selected)}/messages`, {
+      const result = await api(`/api/support/admin/conversations/${encodeURIComponent(selected)}/messages`, {
         method: 'POST', body: JSON.stringify({ requestId, message }),
       });
       input.value = '';
       requestId = null;
-      status.textContent = 'Đã gửi trả lời.';
-      await loadThread();
-      await loadList();
+      status.textContent = result.emailStatus === 'failed'
+        ? 'Đã lưu trả lời nhưng chưa gửi được email cho khách hàng.'
+        : result.emailStatus === 'pending' ? 'Đã gửi trả lời, email cho khách đang được xử lý.' : 'Đã gửi trả lời.';
+      void Promise.all([loadThread(), loadList()]);
     } catch (error) {
       status.textContent = error.message;
     } finally {

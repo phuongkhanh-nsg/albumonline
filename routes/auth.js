@@ -5,6 +5,7 @@ const fetch = require('node-fetch');
 const router = express.Router();
 const db = require('../db/database');
 const { createToken, hashPassword, verifyPassword, requireAuth } = require('../middleware/auth');
+const superAdminEmail = require('../config/superAdmin');
 
 // Google OAuth config (lightweight - no googleapis package)
 function getGoogleOAuthConfig() {
@@ -60,8 +61,12 @@ router.put('/admin/users/:id', requireAuth, requireAdmin, async (req, res) => {
       return res.status(404).json({ error: 'Không tìm thấy user' });
     }
 
+    if (target.email === superAdminEmail && target.id !== req.user.id) {
+      return res.status(403).json({ error: 'Chỉ Super Admin mới được sửa tài khoản Super Admin' });
+    }
+
     // Không cho phép thay đổi role của super admin
-    if (target.email === 'nguyenluyen@nsg.edu.vn' && role && role !== 'admin') {
+    if (target.email === superAdminEmail && role && role !== 'admin') {
       return res.status(403).json({ error: 'Không thể thay đổi quyền của Super Admin' });
     }
 
@@ -138,7 +143,7 @@ router.delete('/admin/users/:id', requireAuth, requireAdmin, async (req, res) =>
     }
 
     // Không cho phép xóa tài khoản Super Admin
-    if (target.email === 'nguyenluyen@nsg.edu.vn') {
+    if (target.email === superAdminEmail) {
       return res.status(403).json({ error: 'Không thể xóa tài khoản Super Admin' });
     }
 

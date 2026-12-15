@@ -126,6 +126,7 @@ async function initPg() {
     )
   `);
   await p.query('CREATE INDEX IF NOT EXISTS support_messages_conversation_idx ON support_messages(conversation_id, id)');
+  await p.query('ALTER TABLE support_messages ADD COLUMN IF NOT EXISTS email_attempted_at TEXT');
   await p.query(`
     CREATE TABLE IF NOT EXISTS support_admin_reads (
       conversation_id TEXT NOT NULL REFERENCES support_conversations(id) ON DELETE CASCADE,

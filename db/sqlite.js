@@ -127,6 +127,8 @@ db.exec(`
 `);
 
 const submissionColumns = new Set(db.prepare('PRAGMA table_info(selection_submissions)').all().map(column => column.name));
+const supportMessageColumns = new Set(db.prepare('PRAGMA table_info(support_messages)').all().map(column => column.name));
+if (!supportMessageColumns.has('email_attempted_at')) db.exec('ALTER TABLE support_messages ADD COLUMN email_attempted_at TEXT');
 if (!submissionColumns.has('read_at')) db.exec('ALTER TABLE selection_submissions ADD COLUMN read_at DATETIME');
 if (!submissionColumns.has('revision')) db.exec('ALTER TABLE selection_submissions ADD COLUMN revision INTEGER NOT NULL DEFAULT 1');
 

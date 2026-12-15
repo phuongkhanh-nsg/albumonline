@@ -15,7 +15,7 @@
       <form class="support-form">
         <div class="support-contact">
           <label>Tên (không bắt buộc)<input name="name" maxlength="120" autocomplete="name"></label>
-          <label>Email hoặc số liên hệ (không bắt buộc)<input name="contact" maxlength="120" autocomplete="email"></label>
+          <label>Email để nhận phản hồi<input name="contact" type="email" maxlength="120" autocomplete="email" required></label>
         </div>
         <label>Tin nhắn<textarea name="message" maxlength="2000" rows="3" required></textarea></label>
         <p class="support-status" role="status"></p>
@@ -62,6 +62,12 @@
     });
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || 'Không thể kết nối hỗ trợ');
+    if (!options.method || options.method === 'GET') {
+      const needsEmail = response.headers.get('X-Support-Email-Required') === 'true';
+      fields.hidden = !needsEmail;
+      form.elements.contact.required = needsEmail;
+      if (needsEmail) status.textContent = 'Vui lòng bổ sung email để nhận phản hồi từ quản trị viên.';
+    }
     return data;
   }
 
@@ -85,7 +91,6 @@
         });
         messages.scrollTop = messages.scrollHeight;
       }
-      fields.hidden = true;
     } catch (error) {
       console.error('Không thể tải hội thoại hỗ trợ:', error);
       if (!panel.hidden) status.textContent = error.message;
@@ -98,7 +103,7 @@
     panel.hidden = !open;
     toggle.setAttribute('aria-expanded', String(open));
     if (open) {
-      refresh();
+      void refresh();
       form.elements.message.focus();
     } else {
       toggle.focus();
@@ -138,10 +143,11 @@
       localStorage.removeItem(pendingKey);
       form.elements.message.value = '';
       fields.hidden = true;
-      status.textContent = result.emailStatus === 'sent'
-        ? 'Đã gửi tin nhắn.'
-        : 'Tin nhắn đã lưu, nhưng email thông báo chưa gửi được. Quản trị viên vẫn có thể xem trong ứng dụng.';
-      await refresh();
+      form.elements.contact.required = false;
+      status.textContent = result.emailStatus === 'failed'
+        ? 'Tin nhắn đã lưu, nhưng email thông báo chưa gửi được. Quản trị viên vẫn có thể xem trong ứng dụng.'
+        : result.emailStatus === 'pending' ? 'Đã gửi tin nhắn, email thông báo đang được xử lý.' : 'Đã gửi tin nhắn.';
+      refresh();
     } catch (error) {
       status.textContent = error.message || 'Không thể gửi tin nhắn. Vui lòng thử lại.';
     } finally {

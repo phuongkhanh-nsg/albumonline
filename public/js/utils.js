@@ -302,7 +302,7 @@ function updateNavbar() {
     refreshSelectionNotifications();
     setInterval(() => {
       if (!document.hidden && getToken()) refreshSelectionNotifications();
-    }, 60000);
+    }, 30000);
   }
 }
 
@@ -315,15 +315,18 @@ async function refreshSelectionNotifications() {
   if (!list || !badge || !toggle || !getToken()) return;
   const request = ++notificationRequest;
   try {
-    const [albums, support] = await Promise.all([
+    const [albumResult, supportResult] = await Promise.allSettled([
       api('/api/albums/notifications'),
       document.getElementById('adminSupportLink') ? api('/api/support/admin/unread') : Promise.resolve({ count: 0 }),
     ]);
     if (request !== notificationRequest) return;
-    const count = albums.reduce((total, album) => total + album.unread_count, 0) + support.count;
-    badge.hidden = count === 0;
-    badge.textContent = count > 99 ? '99+' : String(count);
-    toggle.setAttribute('aria-label', count ? `Thông báo, ${count} mục chưa đọc` : 'Thông báo');
+    const albums = albumResult.status === 'fulfilled' ? albumResult.value : [];
+    const support = supportResult.status === 'fulfilled' ? supportResult.value : { count: 0 };
+    const failed = albumResult.status === 'rejected' || supportResult.status === 'rejected';
+    const count = albums.reduce((total, album) => total + Number(album.unread_count), 0) + Number(support.count);
+    badge.hidden = count === 0 && !failed;
+    badge.textContent = count ? (count > 99 ? '99+' : String(count)) : '!';
+    toggle.setAttribute('aria-label', count ? `Thông báo, ${count} mục chưa đọc${failed ? ', một số thông báo chưa tải được' : ''}` : (failed ? 'Không thể tải thông báo' : 'Thông báo'));
     const selectionItems = albums.map(album => `
       <a href="/manage?submissions=${encodeURIComponent(album.id)}">
         <strong>${escapeHtmlUtil(album.title)}</strong>
@@ -331,7 +334,9 @@ async function refreshSelectionNotifications() {
       </a>
     `).join('');
     const supportItem = support.count ? `<a href="/admin-support"><strong>Góp ý và hỗ trợ</strong><span>${support.count} tin nhắn mới</span></a>` : '';
-    list.innerHTML = selectionItems + supportItem || '<p>Chưa có thông báo mới.</p>';
+    list.innerHTML = selectionItems + supportItem + (failed ? '<p>Không thể tải một số thông báo. Hãy thử lại.</p>' : '') || '<p>Chưa có thông báo mới.</p>';
+    if (albumResult.status === 'rejected') console.error('Không thể tải thông báo album:', albumResult.reason);
+    if (supportResult.status === 'rejected') console.error('Không thể tải thông báo hỗ trợ:', supportResult.reason);
   } catch (err) {
     if (request !== notificationRequest) return;
     badge.hidden = false;
@@ -341,6 +346,10 @@ async function refreshSelectionNotifications() {
     console.error('Không thể tải thông báo:', err);
   }
 }
+
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && getToken()) refreshSelectionNotifications();
+});
 
 function escapeHtmlUtil(text) {
   const div = document.createElement('div');

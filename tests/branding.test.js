@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-function createEmailService(senderName) {
+function createEmailService(senderName, { superAdmin = true, reject = false } = {}) {
   const messages = [];
   const settings = {
     smtp_host: 'smtp.example.test',
@@ -19,14 +19,25 @@ function createEmailService(senderName) {
         all: async () => sql.includes('FROM settings')
           ? Object.entries(settings).map(([key, value]) => ({ key, value }))
           : [{ email: 'admin@example.test' }],
+        get: async email => superAdmin ? { email } : undefined,
       };
     },
   };
-  const nodemailer = { createTransport: () => ({ sendMail: async message => messages.push(message) }) };
+  const nodemailer = { createTransport: () => ({ sendMail: async message => {
+    messages.push(message);
+    return reject ? { accepted: [], rejected: [message.to] } : { accepted: [message.to], rejected: [] };
+  } }) };
   const module = { exports: {} };
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../services/emailService.js'), 'utf8'), {
-    require: name => name === 'nodemailer' ? nodemailer : db, module, process, console,
+    require: name => {
+      if (name === 'nodemailer') return nodemailer;
+      if (name === '../db/database') return db;
+      if (name === '../config/superAdmin') return require('../config/superAdmin');
+      if (name === './supportEmail') return require('../services/supportEmail');
+      throw new Error(`Unexpected dependency: ${name}`);
+    }, module, process, console,
   });
+
   return { service: module.exports, messages };
 }
 
@@ -48,4 +59,24 @@ test('email branding replaces the old default and keeps custom sender names', as
       assert.doesNotMatch(message.html, /AlbumOnline|Album NSG/);
     }
   }
+});
+
+test('support emails target only the intended recipient and contain the message', async () => {
+  const { service, messages } = createEmailService('');
+  await service.sendSupportAdminEmail({ visitorName: 'Lan', contact: 'visitor@example.test', message: 'Cần hỗ trợ', createdAt: '2026-01-01' });
+  assert.equal(messages[0].to, require('../config/superAdmin'));
+  assert.match(messages[0].text, /Cần hỗ trợ/);
+  assert.match(messages[0].text, /visitor@example.test/);
+  await service.sendSupportReplyEmail({ visitorName: 'Lan', contact: 'visitor@example.test', message: 'Đã xử lý' });
+  assert.equal(messages[1].to.address, 'visitor@example.test');
+  assert.match(messages[1].text, /Đã xử lý/);
+  await assert.rejects(service.sendSupportReplyEmail({ contact: 'bad,other@example.test', message: 'x' }));
+  assert.equal(messages.length, 2);
+});
+
+test('support email reports missing superadmin and SMTP rejection', async () => {
+  await assert.rejects(createEmailService('', { superAdmin: false }).service.sendSupportAdminEmail({ message: 'x' }));
+  const service = createEmailService('', { reject: true }).service;
+  await assert.rejects(service.sendSupportAdminEmail({ message: 'x' }));
+  await assert.rejects(service.sendSupportReplyEmail({ contact: 'visitor@example.test', message: 'x' }));
 });
