@@ -55,6 +55,7 @@ test('public album listing returns only safe display fields for active password-
   const albums = [
     { id: 'public', title: 'Album cưới', created_at: '2026-12-15', view_count: 7, photo_count: '4', cover_photo: 'https://example.test/cover.jpg' },
   ];
+  let queryResult = albums;
   const router = {};
   for (const method of ['get', 'post', 'put', 'delete']) {
     router[method] = (route, ...callbacks) => {
@@ -70,7 +71,7 @@ test('public album listing returns only safe display fields for active password-
     '../db/database': {
       prepare(sql) {
         query = sql;
-        return { all: async (...values) => { params = values; return albums; } };
+        return { all: async (...values) => { params = values; return queryResult; } };
       },
     },
     '../services/driveService': {},
@@ -89,6 +90,7 @@ test('public album listing returns only safe display fields for active password-
   assert.match(query, /a\.expires_at IS NULL OR a\.expires_at > \?/);
   assert.match(query, /ORDER BY a\.created_at DESC\s+LIMIT 5/);
   assert.doesNotMatch(query, /a\.drive_link|a\.password,/);
+  assert.equal((query.match(/\?/g) || []).length, 1);
   assert.equal(params.length, 1);
   assert.equal(result[0].photo_count, 4);
   assert.equal(result[0].view_count, 7);
@@ -111,10 +113,13 @@ test('public album listing returns only safe display fields for active password-
     const rows = sqlite.prepare(query).all(params[0]);
     assert.deepEqual(rows.map(row => row.id), ['album-7', 'album-6', 'album-5', 'album-4', 'album-3']);
     assert.equal(rows[0].photo_count, 1);
-    assert.match(rows[0].cover_photo, /drive-id/);
-    assert.equal(rows[1].cover_photo, null);
-    assert.equal(rows[0].password, undefined);
-    assert.equal(rows[0].drive_link, undefined);
+    queryResult = rows;
+    await handlers['get /public']({}, { json: value => { result = value; } });
+    assert.match(result[0].cover_photo, /drive-id/);
+    assert.equal(result[1].cover_photo, null);
+    assert.equal(result[0].cover_drive_file_id, undefined);
+    assert.equal(result[0].password, undefined);
+    assert.equal(result[0].drive_link, undefined);
   } finally {
     sqlite.close();
   }

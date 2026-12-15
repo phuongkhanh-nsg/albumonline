@@ -157,8 +157,8 @@ router.get('/public', async (req, res) => {
   try {
     const albums = await db.prepare(`
       SELECT a.id, a.title, a.created_at, a.view_count, COUNT(p.id) AS photo_count,
-        (SELECT COALESCE(NULLIF(cover.thumbnail_url, ''), 'https://drive.google.com/thumbnail?id=' || cover.drive_file_id || '&sz=w800')
-         FROM photos cover WHERE cover.album_id = a.id ORDER BY cover.sort_order LIMIT 1) AS cover_photo
+        (SELECT cover.thumbnail_url FROM photos cover WHERE cover.album_id = a.id ORDER BY cover.sort_order LIMIT 1) AS cover_photo,
+        (SELECT cover.drive_file_id FROM photos cover WHERE cover.album_id = a.id ORDER BY cover.sort_order LIMIT 1) AS cover_drive_file_id
       FROM albums a LEFT JOIN photos p ON a.id = p.album_id
       WHERE (a.password IS NULL OR a.password = '')
         AND (a.expires_at IS NULL OR a.expires_at > ?)
@@ -166,8 +166,11 @@ router.get('/public', async (req, res) => {
       ORDER BY a.created_at DESC
       LIMIT 5
     `).all(new Date().toISOString());
-    res.json(albums.map(album => ({
+    res.json(albums.map(({ cover_drive_file_id, ...album }) => ({
       ...album,
+      cover_photo: album.cover_photo || (cover_drive_file_id
+        ? `https://drive.google.com/thumbnail?id=${encodeURIComponent(cover_drive_file_id)}&sz=w800`
+        : null),
       photo_count: Number(album.photo_count),
       view_count: Number(album.view_count || 0),
     })));
