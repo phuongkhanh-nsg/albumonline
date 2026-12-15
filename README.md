@@ -7,6 +7,7 @@
 ## Tính năng
 
 - 🔗 Tạo album từ link Google Drive folder
+- 🌐 Trang chủ giới thiệu tối đa 5 album không có mật khẩu và chưa hết hạn, mới tạo gần đây nhất; đặt mật khẩu nếu không muốn album xuất hiện tại đây
 - 🖼️ Gallery responsive với các chế độ lưới, ảnh lớn, tự nhiên và trình chiếu; lightbox hỗ trợ bàn phím và vuốt
 - ⚡ Trình chiếu cập nhật ảnh hiện tại thay vì dựng lại toàn bộ, tự tạm dừng khi tab bị ẩn
 - ✅ Chế độ lọc/chọn ảnh cho khách hàng

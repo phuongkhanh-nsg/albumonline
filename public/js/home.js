@@ -1,0 +1,129 @@
+function createHomeIcon(name) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.classList.add('ui-icon');
+  svg.setAttribute('aria-hidden', 'true');
+  const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+  use.setAttribute('href', `/css/icons.svg#${name}`);
+  svg.append(use);
+  return svg;
+}
+
+function setHomePreview(frameId, album) {
+  const frame = document.getElementById(frameId);
+  if (!frame) return;
+  const image = frame.querySelector('img');
+  const placeholder = frame.querySelector('.home-art-placeholder');
+  if (!image || !placeholder) return;
+  if (!album?.cover_photo) {
+    image.hidden = true;
+    placeholder.hidden = false;
+    return;
+  }
+  image.alt = album.title || '';
+  image.loading = frameId === 'homePreviewMain' ? 'eager' : 'lazy';
+  image.onerror = () => {
+    image.hidden = true;
+    placeholder.hidden = false;
+  };
+  image.src = album.cover_photo;
+  image.hidden = false;
+  placeholder.hidden = true;
+}
+
+function formatHomeAlbumDate(value) {
+  if (!value) return '';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '';
+  return new Intl.DateTimeFormat('vi-VN', { day: 'numeric', month: 'short' }).format(date);
+}
+
+function createHomeAlbumCard(album, index) {
+  const card = document.createElement('a');
+  card.className = 'home-album-card';
+  card.href = `/album/${encodeURIComponent(album.id)}`;
+  card.setAttribute('aria-label', `Xem album ${album.title || 'Album'}`);
+
+  if (album.cover_photo) {
+    const image = document.createElement('img');
+    image.src = album.cover_photo;
+    image.alt = '';
+    image.loading = index < 2 ? 'eager' : 'lazy';
+    image.decoding = 'async';
+    image.onerror = () => image.remove();
+    card.append(image);
+  }
+
+  const copy = document.createElement('div');
+  copy.className = 'home-album-card-copy';
+  const kicker = document.createElement('p');
+  kicker.className = 'home-album-card-kicker';
+  kicker.textContent = index === 0 ? 'Album mới nhất' : 'Album công khai';
+  const title = document.createElement('h3');
+  title.textContent = album.title || 'Album ảnh';
+  const meta = document.createElement('div');
+  meta.className = 'home-album-card-meta';
+
+  const photoCount = document.createElement('span');
+  photoCount.append(createHomeIcon('image'), document.createTextNode(`${Number(album.photo_count) || 0} ảnh`));
+  meta.append(photoCount);
+
+  const date = formatHomeAlbumDate(album.created_at);
+  if (date) {
+    const dateLabel = document.createElement('span');
+    dateLabel.append(createHomeIcon('calendar'), document.createTextNode(date));
+    meta.append(dateLabel);
+  }
+
+  copy.append(kicker, title, meta);
+  card.append(copy);
+  return card;
+}
+
+async function loadLatestAlbums() {
+  const grid = document.getElementById('latestAlbumsGrid');
+  if (!grid) return;
+  grid.replaceChildren();
+  const loading = document.createElement('p');
+  loading.className = 'home-albums-state';
+  loading.setAttribute('role', 'status');
+  loading.textContent = 'Đang tải album...';
+  grid.append(loading);
+
+  try {
+    const response = await fetch('/api/albums/public');
+    if (!response.ok) throw new Error(`Tải album thất bại (${response.status})`);
+    const albums = await response.json();
+    if (!Array.isArray(albums)) throw new Error('Dữ liệu album không hợp lệ');
+
+    grid.replaceChildren();
+    setHomePreview('homePreviewMain', albums[0]);
+    setHomePreview('homePreviewBackOne', albums[1]);
+    setHomePreview('homePreviewBackTwo', albums[2]);
+
+    if (albums.length === 0) {
+      const empty = document.createElement('p');
+      empty.className = 'home-albums-state';
+      empty.textContent = 'Chưa có album công khai nào. Hãy tạo album đầu tiên của bạn nhé!';
+      grid.append(empty);
+      return;
+    }
+
+    albums.slice(0, 5).forEach((album, index) => grid.append(createHomeAlbumCard(album, index)));
+  } catch (error) {
+    console.error('Không thể tải album công khai:', error);
+    grid.replaceChildren();
+    const message = document.createElement('p');
+    message.className = 'home-albums-state';
+    message.setAttribute('role', 'alert');
+    message.append(document.createTextNode('Chưa thể tải album công khai. '));
+    const retry = document.createElement('button');
+    retry.className = 'home-retry-button';
+    retry.type = 'button';
+    retry.textContent = 'Thử lại';
+    retry.addEventListener('click', loadLatestAlbums);
+    message.append(retry);
+    grid.append(message);
+  }
+}
+
+document.addEventListener('DOMContentLoaded', loadLatestAlbums);

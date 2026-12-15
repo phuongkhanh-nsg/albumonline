@@ -19,10 +19,11 @@
   <meta property="og:title" content="Album Photo Studio - Lưu giữ khoảnh khắc của bạn">
   <meta property="og:description" content="Chia sẻ album ảnh, lưu giữ kỷ niệm cùng Album Photo Studio.">
   <link rel="stylesheet" href="/css/ui.css">
+  <link rel="stylesheet" href="/css/home.css">
 </head>
 
-<body>
-  <nav class="navbar">
+<body class="home-page">
+  <nav class="navbar home-navbar">
     <a href="/" class="navbar-brand" style="font-size:1.2rem;gap:6px;">
       <span style="font-size:1.3em;"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#image"></use></svg></span> <span>Album Photo Studio</span>
     </a>
@@ -41,18 +42,60 @@
     document.addEventListener('DOMContentLoaded', showAdminMenuLink);
   </script>
 
-  <!-- Hero Section -->
-  <section class="hero">
-    <h1><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#image"></use></svg> Chia sẻ Album ảnh<br>từ <span class="google-drive-text">Google Drive</span></h1>
-    <p>Tạo album ảnh đẹp mắt từ link Google Drive. Chia sẻ cho khách hàng lọc và chọn ảnh dễ dàng, nhanh chóng.</p>
-    <div class="hero-cta">
-      <a href="/create" class="btn btn-primary"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#plus"></use></svg> Bắt đầu tạo album</a>
-      <a href="/manage" class="btn btn-outline"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#list"></use></svg> Quản lý album</a>
-    </div>
-  </section>
+  <main>
+    <section class="home-hero">
+      <div class="home-shell home-hero-layout">
+        <div class="home-hero-copy">
+          <span class="home-eyebrow"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#heart"></use></svg> Dành cho những khoảnh khắc đáng nhớ</span>
+          <h1>Chia sẻ album,<br>để khách <span>chọn ảnh</span><br>thật dễ dàng.</h1>
+          <p>Tạo album ảnh từ Google Drive, gửi một đường link để khách xem, chọn và gửi lại những tấm hình yêu thích.</p>
+          <div class="home-hero-actions">
+            <a href="/create" class="home-primary-button">Tạo album miễn phí <svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#right"></use></svg></a>
+            <a href="#latest-albums" class="home-secondary-link">Khám phá album <svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#right"></use></svg></a>
+          </div>
+          <div class="home-benefits">
+            <span><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#check"></use></svg> Không cần đăng nhập</span>
+            <span><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#check"></use></svg> Chọn ảnh trực tuyến</span>
+            <span><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#check"></use></svg> Chia sẻ dễ dàng</span>
+          </div>
+        </div>
+        <div class="home-hero-visual" aria-label="Những album ảnh mới nhất">
+          <div class="home-visual-glow"></div>
+          <div class="home-art-frame home-art-back home-art-back-one" id="homePreviewBackOne">
+            <img alt="" hidden>
+            <div class="home-art-placeholder"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#image"></use></svg></div>
+          </div>
+          <div class="home-art-frame home-art-back home-art-back-two" id="homePreviewBackTwo">
+            <img alt="" hidden>
+            <div class="home-art-placeholder"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#image"></use></svg></div>
+          </div>
+          <div class="home-art-frame home-art-main" id="homePreviewMain">
+            <img alt="" hidden>
+            <div class="home-art-placeholder"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#image"></use></svg></div>
+          </div>
+          <div class="home-floating-note home-note-top"><span class="home-note-avatar">A</span><span><small>Album mới</small><strong>Khoảnh khắc của bạn</strong></span></div>
+          <div class="home-floating-note home-note-bottom"><span class="home-note-heart"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#heart"></use></svg></span><span><strong>Chọn ảnh yêu thích</strong><small>Chỉ với một chạm</small></span></div>
+        </div>
+      </div>
+    </section>
 
-  <!-- Features Section -->
-  <section class="features">
+    <section class="home-albums-section" id="latest-albums">
+      <div class="home-shell">
+        <div class="home-section-heading">
+          <div>
+            <span class="home-section-eyebrow">Cùng khám phá</span>
+            <h2>Album công khai mới nhất</h2>
+            <p>Một vài khoảnh khắc vừa được chia sẻ từ cộng đồng.</p>
+          </div>
+          <a href="/create" class="home-create-link">Tạo album của bạn <svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#right"></use></svg></a>
+        </div>
+        <div class="home-albums-grid" id="latestAlbumsGrid" aria-live="polite">
+          <p class="home-albums-state" role="status">Đang tải album...</p>
+        </div>
+      </div>
+    </section>
+
+  <section class="features home-features">
     <div class="section-title">
       <h2>Tính năng nổi bật</h2>
       <p>Mọi thứ bạn cần để chia sẻ album ảnh chuyên nghiệp</p>
@@ -91,8 +134,7 @@
     </div>
   </section>
 
-  <!-- How it works -->
-  <section class="features">
+  <section class="features home-features">
     <div class="section-title">
       <h2>Cách sử dụng</h2>
       <p>Chỉ 3 bước đơn giản</p>
@@ -116,11 +158,14 @@
     </div>
   </section>
 
-  <footer class="footer">
+  </main>
+
+  <footer class="footer home-footer">
     <p>© 2026 Album Photo Studio - Chia sẻ Album ảnh từ Google Drive - <a href="https://rongcon.net" target="_blank">Tùy chỉnh
         bởi Rồng Con HG</a></p>
   </footer>
 
+  <script src="/js/home.js"></script>
 </body>
 
 </html>

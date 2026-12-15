@@ -153,6 +153,30 @@ router.post('/', optionalAuth, async (req, res) => {
   }
 });
 
+router.get('/public', async (req, res) => {
+  try {
+    const albums = await db.prepare(`
+      SELECT a.id, a.title, a.created_at, a.view_count, COUNT(p.id) AS photo_count,
+        (SELECT COALESCE(NULLIF(cover.thumbnail_url, ''), 'https://drive.google.com/thumbnail?id=' || cover.drive_file_id || '&sz=w800')
+         FROM photos cover WHERE cover.album_id = a.id ORDER BY cover.sort_order LIMIT 1) AS cover_photo
+      FROM albums a LEFT JOIN photos p ON a.id = p.album_id
+      WHERE (a.password IS NULL OR a.password = '')
+        AND (a.expires_at IS NULL OR a.expires_at > ?)
+      GROUP BY a.id
+      ORDER BY a.created_at DESC
+      LIMIT 5
+    `).all(new Date().toISOString());
+    res.json(albums.map(album => ({
+      ...album,
+      photo_count: Number(album.photo_count),
+      view_count: Number(album.view_count || 0),
+    })));
+  } catch (err) {
+    console.error('Get public albums error:', err);
+    res.status(500).json({ error: 'Không thể tải album công khai' });
+  }
+});
+
 router.get('/notifications', requireAuth, async (req, res) => {
   try {
     const albums = await db.prepare(`
