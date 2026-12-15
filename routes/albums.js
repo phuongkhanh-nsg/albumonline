@@ -166,14 +166,18 @@ router.get('/public', async (req, res) => {
       ORDER BY a.created_at DESC
       LIMIT 5
     `).all(new Date().toISOString());
-    res.json(albums.map(({ cover_drive_file_id, ...album }) => ({
-      ...album,
-      cover_photo: album.cover_photo || (cover_drive_file_id
+    res.json(albums.map(({ cover_drive_file_id, ...album }) => {
+      const coverFallback = cover_drive_file_id
         ? `https://drive.google.com/thumbnail?id=${encodeURIComponent(cover_drive_file_id)}&sz=w800`
-        : null),
-      photo_count: Number(album.photo_count),
-      view_count: Number(album.view_count || 0),
-    })));
+        : null;
+      return {
+        ...album,
+        cover_photo: album.cover_photo || coverFallback,
+        cover_fallback: album.cover_photo ? coverFallback : null,
+        photo_count: Number(album.photo_count),
+        view_count: Number(album.view_count || 0),
+      };
+    }));
   } catch (err) {
     console.error('Get public albums error:', err);
     res.status(500).json({ error: 'Không thể tải album công khai' });

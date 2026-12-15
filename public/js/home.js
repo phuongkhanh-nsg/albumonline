@@ -8,6 +8,19 @@ function createHomeIcon(name) {
   return svg;
 }
 
+function loadHomeImage(image, album, onFailure) {
+  let fallback = album.cover_fallback;
+  image.onerror = () => {
+    if (fallback && fallback !== image.src) {
+      image.src = fallback;
+      fallback = null;
+    } else {
+      onFailure();
+    }
+  };
+  image.src = album.cover_photo;
+}
+
 function setHomePreview(frameId, album) {
   const frame = document.getElementById(frameId);
   if (!frame) return;
@@ -21,11 +34,10 @@ function setHomePreview(frameId, album) {
   }
   image.alt = album.title || '';
   image.loading = frameId === 'homePreviewMain' ? 'eager' : 'lazy';
-  image.onerror = () => {
+  loadHomeImage(image, album, () => {
     image.hidden = true;
     placeholder.hidden = false;
-  };
-  image.src = album.cover_photo;
+  });
   image.hidden = false;
   placeholder.hidden = true;
 }
@@ -45,11 +57,10 @@ function createHomeAlbumCard(album, index) {
 
   if (album.cover_photo) {
     const image = document.createElement('img');
-    image.src = album.cover_photo;
     image.alt = '';
     image.loading = index < 2 ? 'eager' : 'lazy';
     image.decoding = 'async';
-    image.onerror = () => image.remove();
+    loadHomeImage(image, album, () => image.remove());
     card.append(image);
   }
 

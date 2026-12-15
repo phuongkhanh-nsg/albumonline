@@ -95,6 +95,7 @@ test('public album listing returns only safe display fields for active password-
   assert.equal(result[0].photo_count, 4);
   assert.equal(result[0].view_count, 7);
   assert.equal(result[0].cover_photo, albums[0].cover_photo);
+  assert.equal(result[0].cover_fallback, null);
 
   const sqlite = new (require('better-sqlite3'))(':memory:');
   try {
@@ -116,10 +117,16 @@ test('public album listing returns only safe display fields for active password-
     queryResult = rows;
     await handlers['get /public']({}, { json: value => { result = value; } });
     assert.match(result[0].cover_photo, /drive-id/);
+    assert.equal(result[0].cover_fallback, null);
     assert.equal(result[1].cover_photo, null);
     assert.equal(result[0].cover_drive_file_id, undefined);
     assert.equal(result[0].password, undefined);
     assert.equal(result[0].drive_link, undefined);
+    sqlite.prepare('UPDATE photos SET thumbnail_url = ? WHERE id = ?').run('https://example.test/cover.jpg', 'photo');
+    queryResult = sqlite.prepare(query).all(params[0]);
+    await handlers['get /public']({}, { json: value => { result = value; } });
+    assert.equal(result[0].cover_photo, 'https://example.test/cover.jpg');
+    assert.match(result[0].cover_fallback, /drive-id/);
   } finally {
     sqlite.close();
   }
