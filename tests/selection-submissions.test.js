@@ -48,6 +48,8 @@ function setup(fetch = () => {}) {
     crypto,
     '../db/database': db,
     '../services/driveService': {},
+    '../services/albumLock': require('../services/albumLock'),
+    '../services/albumAccess': require('../services/albumAccess'),
     '../middleware/auth': { optionalAuth: () => {}, requireAuth },
   };
   const module = { exports: {} };
@@ -187,17 +189,20 @@ test('download aborts instead of completing a partial ZIP when a later file fail
   assert.equal(response.destroyed, true);
 });
 
-test('refresh keeps photo IDs for unchanged Drive files and removes only missing files', async () => {
+test('refresh preserves IDs, serializes updates and only removes missing photos from complete manual scans', async () => {
   const handlers = {};
   const router = {};
   for (const method of ['get', 'post', 'put', 'delete']) {
     router[method] = (route, ...callbacks) => { handlers[`${method} ${route}`] = callbacks.at(-1); };
   }
   const writes = [];
+  let locked = false;
   const db = {
     prepare(sql) {
       return {
-        get: async () => ({ id: 'album', user_id: null }),
+        get: async () => sql.includes('album_refresh_locks')
+          ? (locked ? null : { token: 'new' })
+          : { id: 'album', user_id: null },
         all: async () => [{ id: 'keep', drive_file_id: 'drive1' }, { id: 'remove', drive_file_id: 'drive2' }],
         run: async (...args) => { writes.push({ sql, args }); },
       };
@@ -209,10 +214,12 @@ test('refresh keeps photo IDs for unchanged Drive files and removes only missing
     archiver: () => {},
     crypto: { randomUUID: () => 'new' },
     '../db/database': db,
-    '../services/driveService': { listDriveImages: async () => [
+    '../services/driveService': { listDriveImages: async () => Object.assign([
       { id: 'drive1', name: 'updated.jpg' },
       { id: 'drive3', name: 'new.jpg' },
-    ] },
+    ], { complete: true }) },
+    '../services/albumLock': require('../services/albumLock'),
+    '../services/albumAccess': require('../services/albumAccess'),
     '../middleware/auth': { optionalAuth: () => {}, requireAuth: () => {} },
   };
   const module = { exports: {} };
@@ -225,4 +232,15 @@ test('refresh keeps photo IDs for unchanged Drive files and removes only missing
   assert.deepEqual(writes.find(w => w.sql.includes('UPDATE photos')).args.slice(-2), ['keep', 'album']);
   assert.deepEqual(writes.find(w => w.sql.includes('INSERT INTO photos')).args.slice(0, 3), ['new', 'album', 'drive3']);
   assert.deepEqual(writes.find(w => w.sql.includes('DELETE FROM photos')).args, ['remove', 'album']);
+  writes.length = 0;
+  await handlers['post /:id/refresh']({ params: { id: 'album' }, body: { addOnly: true } }, { json: value => { response = value; } });
+  assert.equal(response.success, true);
+  assert.equal(writes.some(w => w.sql.includes('DELETE FROM photos')), false);
+  assert.equal(writes.some(w => w.sql.includes('DELETE FROM album_refresh_locks')), true);
+  locked = true;
+  let status;
+  await handlers['post /:id/refresh']({ params: { id: 'album' } }, {
+    status(code) { status = code; return this; }, json() {},
+  });
+  assert.equal(status, 409);
 });

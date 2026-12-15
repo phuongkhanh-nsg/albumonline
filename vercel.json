@@ -1,10 +1,18 @@
 {
   "version": 2,
+  "crons": [
+    { "path": "/api/maintenance/empty-albums", "schedule": "0 2 * * *" }
+  ],
   "builds": [
     {
-      "src": "api/*.js",
-      "use": "@vercel/node"
+      "src": "api/index.js",
+      "use": "@vercel/node",
+      "config": { "includeFiles": "node_modules/flashraw/dist/**" }
     },
+    { "src": "api/auth-google.js", "use": "@vercel/node" },
+    { "src": "api/auth-google-callback.js", "use": "@vercel/node" },
+    { "src": "api/check-admin.js", "use": "@vercel/node" },
+    { "src": "api/set-admin.js", "use": "@vercel/node" },
     {
       "src": "public/**",
       "use": "@vercel/static"
@@ -27,6 +35,7 @@
     { "src": "/forgot-password", "dest": "/public/forgot-password.html" },
     { "src": "/create", "dest": "/public/create.html" },
     { "src": "/manage", "dest": "/public/manage.html" },
+    { "src": "/admin-support", "dest": "/public/admin-support.html" },
     { "src": "/album/(.*)", "dest": "/api/index.js" },
     { "src": "/", "dest": "/public/index.html" }
   ]

@@ -50,14 +50,14 @@ async function listDriveImagesPublic(folderId) {
 
   // Also try to extract filenames to pair with IDs
   // Pattern: [FILENAME](https://drive.google.com/file/d/FILE_ID/view...)
-  const namedFilePattern = /(?:>|"|\.])([^<"\>\[\]]{1,100}\.(?:jpe?g|png|gif|webp|bmp|tiff?|heic|mp4|mov|avi|mkv|webm|m4v))(?:<|",|\[).*?\/file\/d\/([a-zA-Z0-9_-]+)\//gi;
+  const namedFilePattern = /(?:>|"|\.])([^<"\>\[\]]{1,100}\.(?:jpe?g|png|gif|webp|bmp|tiff?|heic|cr3|cr2|nef|arw|dng|mp4|mov|avi|mkv|webm|m4v))(?:<|",|\[).*?\/file\/d\/([a-zA-Z0-9_-]+)\//gi;
   const fileNameMap = {};
   while ((match = namedFilePattern.exec(html)) !== null) {
     fileNameMap[match[2]] = match[1].trim();
   }
 
   // Also try reverse pattern: URL first, then filename
-  const reversePattern = /\/file\/d\/([a-zA-Z0-9_-]+)\/[^"<]*?["'>][^<]*?([^\/<>"]{1,100}\.(?:jpe?g|png|gif|webp|bmp|tiff?|heic|mp4|mov|avi|mkv|webm|m4v))/gi;
+  const reversePattern = /\/file\/d\/([a-zA-Z0-9_-]+)\/[^"<]*?["'>][^<]*?([^\/<>"]{1,100}\.(?:jpe?g|png|gif|webp|bmp|tiff?|heic|cr3|cr2|nef|arw|dng|mp4|mov|avi|mkv|webm|m4v))/gi;
   while ((match = reversePattern.exec(html)) !== null) {
     if (!fileNameMap[match[1]]) {
       fileNameMap[match[1]] = match[2].trim();
@@ -109,7 +109,9 @@ async function listDriveImages(folderId, { accessToken, apiKey }) {
   const images = [];
   let pageToken = null;
 
-  const query = `'${folderId}' in parents and (mimeType contains 'image/' or mimeType contains 'video/') and trashed = false`;
+  const rawNames = ['CR3', 'CR2', 'NEF', 'ARW', 'DNG'].flatMap(ext => [ext, ext.toLowerCase()])
+    .map(ext => `name contains '.${ext}'`).join(' or ');
+  const query = `'${folderId}' in parents and (mimeType contains 'image/' or mimeType contains 'video/' or ${rawNames}) and trashed = false`;
   const fields = 'nextPageToken, files(id, name, mimeType, imageMediaMetadata, thumbnailLink, webContentLink)';
 
   do {
@@ -147,8 +149,10 @@ async function listDriveImages(folderId, { accessToken, apiKey }) {
     }
 
     const data = await res.json();
+    if (!Array.isArray(data.files)) throw new Error('Phản hồi danh sách Google Drive không hợp lệ');
 
     for (const file of data.files || []) {
+      if (!/^(image|video)\//.test(file.mimeType || '') && !/\.(cr3|cr2|nef|arw|dng)$/i.test(file.name || '')) continue;
       const isVideo = file.mimeType && file.mimeType.startsWith('video/');
       // Use thumbnailLink from API when available, fallback to drive.google.com/thumbnail
       const thumb = file.thumbnailLink
@@ -181,6 +185,7 @@ async function listDriveImages(folderId, { accessToken, apiKey }) {
     }
   }
 
+  images.complete = true;
   return images;
 }
 

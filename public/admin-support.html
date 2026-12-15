@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Góp ý & hỗ trợ - Album Photo Studio</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/ui.css">
+  <link rel="stylesheet" href="/css/support.css">
+  <link rel="icon" href="/css/favicon.svg" type="image/svg+xml">
+</head>
+<body>
+  <nav class="navbar">
+    <a class="navbar-brand" href="/">Album Photo Studio</a>
+    <button class="navbar-toggle" aria-label="Mở menu" onclick="toggleNavbarMenu()">☰</button>
+    <div class="navbar-overlay" id="navbarOverlay" onclick="closeNavbarMenu()"></div>
+    <div class="navbar-links" id="navbarLinks">
+      <a href="/">Trang chủ</a><a href="/manage">Quản lý album</a>
+      <a href="/admin-users" id="adminMenuLink" style="display:none">Quản lý thành viên</a>
+      <a href="/admin-settings" id="adminSettingsLink" style="display:none">Cấu hình</a>
+    </div>
+  </nav>
+  <main class="container support-admin">
+    <h1>Góp ý & hỗ trợ</h1>
+    <p>Danh sách hội thoại của khách hàng và người dùng.</p>
+    <p id="adminSupportStatus" role="status"></p>
+    <div class="support-admin-layout">
+      <div id="supportConversations" class="support-conversations" aria-label="Danh sách hội thoại"></div>
+      <section class="support-admin-thread" aria-label="Nội dung hội thoại">
+        <h2 id="supportThreadTitle">Chọn một hội thoại</h2>
+        <p id="supportThreadContact"></p>
+        <div id="supportThreadMessages" class="support-messages" aria-live="polite"></div>
+        <form id="supportReplyForm" hidden>
+          <label for="supportReply">Trả lời</label>
+          <textarea id="supportReply" maxlength="2000" rows="3" required></textarea>
+          <button type="submit">Gửi trả lời</button>
+        </form>
+      </section>
+    </div>
+  </main>
+  <script src="/js/utils.js?v=3"></script>
+  <script src="/js/support-admin.js"></script>
+</body>
+</html>

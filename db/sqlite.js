@@ -62,6 +62,43 @@ db.exec(`
     UNIQUE(album_id, photo_id, client_id)
   );
 
+  CREATE TABLE IF NOT EXISTS photo_likes (
+    album_id TEXT NOT NULL REFERENCES albums(id) ON DELETE CASCADE,
+    photo_id TEXT NOT NULL REFERENCES photos(id) ON DELETE CASCADE,
+    client_id TEXT NOT NULL,
+    PRIMARY KEY (album_id, photo_id, client_id)
+  );
+  CREATE INDEX IF NOT EXISTS photo_likes_photo_id_idx ON photo_likes(photo_id);
+
+  CREATE TABLE IF NOT EXISTS album_refresh_locks (
+    album_id TEXT PRIMARY KEY REFERENCES albums(id) ON DELETE CASCADE,
+    token TEXT NOT NULL, expires_at TEXT NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS album_empty_checks (
+    album_id TEXT PRIMARY KEY REFERENCES albums(id) ON DELETE CASCADE,
+    folder_id TEXT NOT NULL, empty_since TEXT, last_checked TEXT NOT NULL, photo_snapshot TEXT
+  );
+
+  CREATE TABLE IF NOT EXISTS support_conversations (
+    id TEXT PRIMARY KEY, token_hash TEXT NOT NULL, visitor_name TEXT NOT NULL DEFAULT '',
+    contact TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS support_messages (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, request_id TEXT NOT NULL UNIQUE,
+    conversation_id TEXT NOT NULL REFERENCES support_conversations(id) ON DELETE CASCADE,
+    sender TEXT NOT NULL, body TEXT NOT NULL, created_at TEXT NOT NULL,
+    email_status TEXT NOT NULL DEFAULT ''
+  );
+  CREATE INDEX IF NOT EXISTS support_messages_conversation_idx ON support_messages(conversation_id, id);
+  CREATE TABLE IF NOT EXISTS support_admin_reads (
+    conversation_id TEXT NOT NULL REFERENCES support_conversations(id) ON DELETE CASCADE,
+    admin_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    last_message_id INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (conversation_id, admin_id)
+  );
+  CREATE TABLE IF NOT EXISTS support_rate_limits (
+    key TEXT NOT NULL, minute INTEGER NOT NULL, count INTEGER NOT NULL, PRIMARY KEY (key, minute)
+  );
+
   CREATE TABLE IF NOT EXISTS selection_submissions (
     album_id TEXT NOT NULL REFERENCES albums(id) ON DELETE CASCADE,
     client_id TEXT NOT NULL,

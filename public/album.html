@@ -28,6 +28,7 @@
     </div>
   </nav>
   <script src="/js/utils.js?v=3"></script>
+  <script src="/js/raw-viewer.js"></script>
 
   <!-- Password Protection -->
   <div id="passwordPage" class="password-page" style="display: none;">
@@ -115,6 +116,7 @@
 
     <!-- Gallery Grid -->
     <div class="gallery-grid" id="galleryGrid"></div>
+    <nav id="galleryPagination" class="gallery-pagination" aria-label="Phân trang ảnh" hidden></nav>
 
     <!-- Empty State -->
     <div id="emptyState" class="empty-state" style="display: none;">
@@ -144,9 +146,11 @@
     <button class="lightbox-close" onclick="closeLightbox()" aria-label="Đóng"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#close"></use></svg></button>
     <button class="lightbox-nav lightbox-prev" onclick="navLightbox(-1)" aria-label="Ảnh trước"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#left"></use></svg></button>
     <img id="lightboxImg" src="" alt="">
+    <p id="lightboxRawStatus" class="raw-status lightbox-raw-status" role="status" hidden></p>
     <iframe id="lightboxVideo" src="" style="display:none;" title="Video album" allow="autoplay" allowfullscreen></iframe>
     <button class="lightbox-nav lightbox-next" onclick="navLightbox(1)" aria-label="Ảnh tiếp theo"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#right"></use></svg></button>
     <button class="lightbox-download" id="lightboxDownload" onclick="downloadCurrentPhoto()" title="Tải xuống" aria-label="Tải xuống"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#download"></use></svg></button>
+    <button class="photo-like lightbox-like" id="lightboxLike" type="button" onclick="toggleLike(event, currentLightboxIndex)"></button>
   </div>
 
   <!-- Share Modal -->
@@ -172,6 +176,11 @@
     let currentLightboxIndex = -1;
     let viewMode = 'grid';
     let selectionBusy = false;
+    const pageSize = 60;
+    let galleryPage = 1;
+    let photoLikes = new Map();
+    let likesAvailable = false;
+    const likesBusy = new Set();
     let lightboxTrigger = null;
     const clientId = getClientId();
 
@@ -189,10 +198,26 @@
       return ['mp4', 'mov', 'avi', 'mkv', 'webm', 'flv', 'm4v'].includes(ext);
     }
 
+    function isRawMedia(photo) {
+      return /\.(cr3|cr2|nef|arw|dng)$/i.test(photo.name || '');
+    }
+
+    function handleCardImageError(image, index) {
+      if (!image.dataset.retried) {
+        image.dataset.retried = 'true';
+        image.src = `https://drive.google.com/thumbnail?id=${encodeDriveId(photos[index].drive_file_id)}&sz=w400`;
+        return;
+      }
+      image.hidden = true;
+      const notice = image.parentElement.querySelector('.photo-image-unavailable');
+      if (isRawMedia(photos[index]) && album.allow_download) notice.textContent = 'Ảnh RAW: nhấn để tải và xem ảnh gốc.';
+      notice.hidden = false;
+    }
+
     // Initialize
     loadAlbum();
 
-    async function loadAlbum() {
+    async function loadAlbum(autoRefresh = true) {
       try {
         const data = await api(`/api/albums/${encodeURIComponent(albumId)}`);
         album = data;
@@ -203,10 +228,22 @@
         // Check if password protected
         if (data.password === true && !data.bypassPassword) {
           const verified = sessionStorage.getItem(`album_verified_${albumId}`);
-          if (!verified) {
+          if (!verified || !/^\d+\.[A-Za-z0-9_-]+$/.test(verified) || Number(verified.split('.')[0]) <= Date.now() / 1000) {
             document.getElementById('loadingState').style.display = 'none';
             document.getElementById('passwordPage').style.display = 'flex';
             return;
+          }
+        }
+
+        if (autoRefresh) {
+          try {
+            const refreshed = await api(`/api/albums/${encodeURIComponent(albumId)}/refresh`, {
+              method: 'POST',
+              body: JSON.stringify({ addOnly: true }),
+            });
+            photos = refreshed.photos;
+          } catch (error) {
+            showToast('Không thể tự làm mới album. Đang hiển thị ảnh đã lưu; vui lòng thử làm mới lại.', 'error');
           }
         }
 
@@ -218,6 +255,14 @@
           showToast('Không thể tải danh sách ảnh đã chọn. Vui lòng tải lại trang.', 'error');
         }
 
+        try {
+          const likes = await api(`/api/albums/${encodeURIComponent(albumId)}/likes?clientId=${encodeURIComponent(clientId)}`);
+          photoLikes = new Map(likes.map(like => [like.photo_id, like]));
+          likesAvailable = true;
+        } catch (e) {
+          likesAvailable = false;
+          showToast('Không thể tải lượt thích. Vui lòng tải lại trang.', 'error');
+        }
         showAlbum();
       } catch (err) {
         document.getElementById('loadingState').style.display = 'none';
@@ -240,11 +285,11 @@
     async function verifyPassword() {
       const pw = document.getElementById('passwordInput').value;
       try {
-        await api(`/api/albums/${encodeURIComponent(albumId)}/verify`, {
+        const verification = await api(`/api/albums/${encodeURIComponent(albumId)}/verify`, {
           method: 'POST',
           body: JSON.stringify({ password: pw }),
         });
-        sessionStorage.setItem(`album_verified_${albumId}`, '1');
+        sessionStorage.setItem(`album_verified_${albumId}`, verification.accessToken);
         document.getElementById('passwordPage').style.display = 'none';
         document.getElementById('loadingState').style.display = 'flex';
         loadAlbum();
@@ -259,9 +304,18 @@
 
       document.getElementById('albumTitle').textContent = album.title;
       const cover = document.getElementById('galleryCover');
-      if (photos.length && photos[0].thumbnail_url) {
-        cover.src = photos[0].thumbnail_url;
+      if (photos.length) {
+        cover.src = photos[0].thumbnail_url || `https://drive.google.com/thumbnail?id=${encodeDriveId(photos[0].drive_file_id)}&sz=w800`;
         cover.style.display = 'block';
+        cover.onerror = async () => {
+          cover.onerror = null;
+          cover.style.display = 'none';
+          const url = await findAccessibleAlbumCover(photos);
+          if (url) {
+            cover.src = url;
+            cover.style.display = 'block';
+          }
+        };
       } else {
         cover.style.display = 'none';
       }
@@ -332,12 +386,73 @@
       if (viewMode === 'slide') scheduleNextSlide();
     });
 
+    function likeButton(index, extraClass = '') {
+      const photo = photos[index];
+      const like = photoLikes.get(photo.id) || { count: 0, liked: false };
+      return `<button type="button" ${extraClass === 'lightbox-like' ? 'id="lightboxLike"' : ''} class="photo-like ${extraClass}" data-like-index="${index}" aria-pressed="${like.liked}" aria-label="${like.liked ? 'Bỏ thích' : 'Thích'} ${escapeAttribute(photo.name || 'ảnh')}, ${like.count} lượt thích" ${!likesAvailable || likesBusy.has(photo.id) ? 'disabled' : ''} onclick="toggleLike(event, ${index})">${iconHtml('heart')} <span>${like.count}</span></button>`;
+    }
+
+    function updateLikeButtons() {
+      document.querySelectorAll('[data-like-index]').forEach(button => {
+        const index = Number(button.dataset.likeIndex);
+        const photo = photos[index];
+        if (!photo) return;
+        const like = photoLikes.get(photo.id) || { count: 0, liked: false };
+        button.setAttribute('aria-pressed', String(like.liked));
+        button.setAttribute('aria-label', `${like.liked ? 'Bỏ thích' : 'Thích'} ${photo.name || 'ảnh'}, ${like.count} lượt thích`);
+        button.disabled = !likesAvailable || likesBusy.has(photo.id);
+        button.querySelector('span').textContent = like.count;
+      });
+    }
+
+    async function toggleLike(event, index) {
+      event.stopPropagation();
+      const photo = photos[index];
+      if (!photo || !likesAvailable || likesBusy.has(photo.id)) return;
+      likesBusy.add(photo.id);
+      updateLikeButtons();
+      try {
+        const current = photoLikes.get(photo.id);
+        const result = await api(`/api/albums/${encodeURIComponent(albumId)}/likes`, {
+          method: 'POST',
+          body: JSON.stringify({ photoId: photo.id, clientId, liked: !(current && current.liked) }),
+        });
+        photoLikes.set(photo.id, result);
+      } catch (err) {
+        showToast(err.message, 'error');
+      } finally {
+        likesBusy.delete(photo.id);
+        updateLikeButtons();
+      }
+    }
+
+    function changeGalleryPage(page) {
+      const totalPages = Math.ceil(photos.length / pageSize);
+      if (page < 1 || page > totalPages || page === galleryPage) return;
+      galleryPage = page;
+      renderGallery();
+      document.getElementById('galleryGrid').scrollIntoView({ block: 'start' });
+    }
+
+    function renderPagination() {
+      const pagination = document.getElementById('galleryPagination');
+      const totalPages = Math.ceil(photos.length / pageSize);
+      pagination.hidden = viewMode === 'slide' || totalPages <= 1;
+      if (pagination.hidden) return;
+      pagination.innerHTML = `<button type="button" class="btn btn-outline btn-sm" onclick="changeGalleryPage(${galleryPage - 1})" ${galleryPage === 1 ? 'disabled' : ''}>← Trước</button>
+        <span aria-live="polite">Trang ${galleryPage} / ${totalPages}</span>
+        <button type="button" class="btn btn-outline btn-sm" onclick="changeGalleryPage(${galleryPage + 1})" ${galleryPage === totalPages ? 'disabled' : ''}>Tiếp →</button>`;
+    }
+
     function renderGallery() {
+      RawViewer.cancel();
       if (window.slideTimer) {
         clearTimeout(window.slideTimer);
         window.slideTimer = null;
       }
       const grid = document.getElementById('galleryGrid');
+      galleryPage = Math.min(galleryPage, Math.max(1, Math.ceil(photos.length / pageSize)));
+      renderPagination();
 
       if (photos.length === 0) {
         grid.style.display = 'none';
@@ -368,6 +483,7 @@
                 ? `<iframe src="https://drive.google.com/file/d/${driveId}/preview" title="Video album" class="slide-video-frame" allow="autoplay" allowfullscreen></iframe>`
                 : `<img src="${escapeAttribute(photo.full_url)}" alt="${escapeAttribute(photo.name)}" class="slide-main-media" onerror="this.onerror=null;this.src='https://drive.google.com/thumbnail?id=${driveId}&sz=w1200'">`
               }
+              <p class="raw-status" id="slideRawStatus" role="status" hidden></p>
               <button class="slide-nav-btn slide-nav-next" onclick="changeSlide(1)" title="Ảnh kế tiếp"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#right"></use></svg></button>
             </div>
 
@@ -377,6 +493,7 @@
                 <span class="slide-counter">${slideIndex + 1} / ${photos.length}</span>
               </div>
               <div class="slide-actions">
+                ${likeButton(slideIndex, 'slide-like')}
                 ${selectMode ? `<button class="btn btn-outline btn-sm" id="slideSelectionBtn" onclick="toggleSelection(photos[window.slideIndex].id)" aria-pressed="${mySelections.has(photo.id)}">${mySelections.has(photo.id) ? iconHtml('check') + ' Đã chọn' : iconHtml('heart') + ' Chọn ảnh'}</button>` : ''}
                 <button class="btn btn-outline btn-sm" id="slideAutoPlayBtn" onclick="toggleSlideAutoPlay()">
                   ${isSlideAutoPlaying ? iconHtml('pause') + ' Tạm dừng' : iconHtml('play') + ' Tự chạy'}
@@ -405,7 +522,12 @@
 
         // Kích hoạt touch swipe cho slide
         setupSlideSwipe();
-        scheduleNextSlide();
+        if (isRawMedia(photo) && album.allow_download) {
+          RawViewer.show(albumId, photo, grid.querySelector('.slide-main-media'), document.getElementById('slideRawStatus'))
+            .finally(() => { if (viewMode === 'slide' && window.slideIndex === slideIndex) scheduleNextSlide(); });
+        } else {
+          scheduleNextSlide();
+        }
       } else {
         if (viewMode === 'large') {
           grid.classList.add('grid-large');
@@ -416,21 +538,24 @@
         }
 
         const allowDl = album.allow_download;
-        grid.innerHTML = photos.map((photo, i) => {
+        const start = (galleryPage - 1) * pageSize;
+        grid.innerHTML = photos.slice(start, start + pageSize).map((photo, offset) => {
+          const i = start + offset;
           const isVid = isVideoMedia(photo);
-          const driveId = encodeDriveId(photo.drive_file_id);
           return `
           <div class="photo-card ${mySelections.has(photo.id) ? 'selected' : ''}"
                role="button" tabindex="0" aria-label="${selectMode ? 'Chọn' : 'Xem'} ${escapeAttribute(photo.name || 'ảnh')}" ${selectMode ? `aria-pressed="${mySelections.has(photo.id)}"` : ''}
                onclick="handlePhotoClick(event, ${i})" onkeydown="handlePhotoKey(event, ${i})">
             <img src="${escapeAttribute(photo.thumbnail_url)}" alt="${escapeAttribute(photo.name)}" ${i < 4 ? '' : 'loading="lazy"'} decoding="async"
-                 onerror="this.onerror=null;this.src='https://drive.google.com/thumbnail?id=${driveId}&sz=w400'">
+                 onerror="handleCardImageError(this, ${i})">
+            <div class="photo-image-unavailable" hidden>Không tải được ảnh từ Google Drive. Vui lòng kiểm tra quyền chia sẻ.</div>
             ${isVid ? `<div class="video-play-icon"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#play"></use></svg></div>` : ''}
             <div class="photo-overlay">
               <span class="photo-name">${escapeHtml(photo.name || '')}</span>
               ${allowDl ? `<button class="photo-download-btn" onclick="event.stopPropagation(); downloadPhotoAt(${i})" title="Tải xuống" aria-label="Tải xuống ${escapeAttribute(photo.name || 'ảnh')}"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#download"></use></svg></button>` : ''}
             </div>
             <div class="photo-check"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#check"></use></svg></div>
+            ${likeButton(i, 'card-like')}
           </div>`;
         }).join('');
       }
@@ -452,9 +577,13 @@
     function updateSlideView() {
       const index = window.slideIndex;
       const photo = photos[index];
+      const rawStatus = document.getElementById('slideRawStatus');
       const stage = document.getElementById('slideStage');
       const isVideo = isVideoMedia(photo);
-      if (stage.dataset.photoIndex !== String(index)) {
+      const changed = stage.dataset.photoIndex !== String(index);
+      if (changed) {
+        RawViewer.cancel();
+        rawStatus.hidden = true;
         const oldMedia = stage.querySelector('.slide-main-media, .slide-video-frame');
         const media = document.createElement(isVideo ? 'iframe' : 'img');
         if (isVideo) {
@@ -488,6 +617,8 @@
       }
       const downloadBtn = document.getElementById('slideDownloadBtn');
       if (downloadBtn) setIconLabel(downloadBtn, 'download', `Tải ${isVideo ? 'video' : 'ảnh'}`);
+      const slideLike = document.querySelector('.slide-like');
+      if (slideLike) slideLike.outerHTML = likeButton(index, 'slide-like');
 
       const filmstrip = document.getElementById('slideFilmstrip');
       const previous = filmstrip.querySelector('.filmstrip-item.active');
@@ -499,7 +630,13 @@
       active.classList.add('active');
       active.setAttribute('aria-current', 'true');
       active.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
-      scheduleNextSlide();
+      if (!changed) return;
+      if (isRawMedia(photo) && album.allow_download) {
+        RawViewer.show(albumId, photo, stage.querySelector('.slide-main-media'), rawStatus)
+          .finally(() => { if (viewMode === 'slide' && window.slideIndex === index) scheduleNextSlide(); });
+      } else {
+        scheduleNextSlide();
+      }
     }
 
     function setupSlideSwipe() {
@@ -587,7 +724,7 @@
           updateSlideView();
         } else {
           const index = photos.findIndex(photo => photo.id === photoId);
-          const card = document.getElementById('galleryGrid').children[index];
+          const card = document.getElementById('galleryGrid').children[index - (galleryPage - 1) * pageSize];
           if (card) {
             const selected = mySelections.has(photoId);
             card.classList.toggle('selected', selected);
@@ -702,8 +839,13 @@
     // Lightbox
     function updateLightboxMedia(index) {
       const photo = photos[index];
+      RawViewer.cancel();
+      const rawStatus = document.getElementById('lightboxRawStatus');
+      rawStatus.hidden = true;
       document.getElementById('lightboxCounter').textContent = `${index + 1} / ${photos.length}`;
       document.getElementById('lightboxName').textContent = photo.name || 'Ảnh';
+      const lightboxLike = document.getElementById('lightboxLike');
+      lightboxLike.outerHTML = likeButton(index, 'lightbox-like');
       const imgEl = document.getElementById('lightboxImg');
       const videoEl = document.getElementById('lightboxVideo');
       if (isVideoMedia(photo)) {
@@ -717,6 +859,15 @@
         imgEl.src = photo.full_url;
         imgEl.alt = photo.name || 'Ảnh trong album';
         imgEl.style.display = '';
+        imgEl.onerror = function () {
+          this.onerror = null;
+          this.style.display = 'none';
+          if (!isRawMedia(photo) || !album.allow_download) {
+            rawStatus.hidden = false;
+            rawStatus.textContent = 'Không tải được ảnh xem trước từ Google Drive.';
+          }
+        };
+        if (isRawMedia(photo) && album.allow_download) RawViewer.show(albumId, photo, imgEl, rawStatus);
       }
     }
 
@@ -734,12 +885,19 @@
     }
 
     function closeLightbox() {
+      RawViewer.cancel();
       document.getElementById('lightbox').classList.remove('active');
       document.body.style.overflow = '';
       // Stop video by clearing src
       const videoEl = document.getElementById('lightboxVideo');
       videoEl.src = '';
-      if (lightboxTrigger) lightboxTrigger.focus();
+      const page = Math.floor(currentLightboxIndex / pageSize) + 1;
+      if (viewMode !== 'slide' && page !== galleryPage) {
+        galleryPage = page;
+        renderGallery();
+        const card = document.getElementById('galleryGrid').children[currentLightboxIndex % pageSize];
+        if (card) card.focus();
+      } else if (lightboxTrigger) lightboxTrigger.focus();
     }
 
     function navLightbox(dir) {
@@ -768,7 +926,7 @@
     // Download functions
     function downloadPhotoAt(index) {
       const photo = photos[index];
-      if (isVideoMedia(photo)) {
+      if (isVideoMedia(photo) || isRawMedia(photo)) {
         window.open(`https://drive.google.com/uc?export=download&id=${encodeURIComponent(photo.drive_file_id)}`, '_blank');
       } else {
         downloadPhoto(photo.full_url, photo.name);
@@ -805,7 +963,11 @@
       try {
         const res = await fetch(`/api/albums/${albumId}/download-zip`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Album-Access': sessionStorage.getItem(`album_verified_${albumId}`) || '',
+            ...(getToken() ? { Authorization: `Bearer ${getToken()}` } : {}),
+          },
           body: JSON.stringify({ photoIds: selectedIds })
         });
         if (!res.ok) throw new Error('Không thể tải file zip');
@@ -856,11 +1018,13 @@
       setIconLabel(btn, 'clock', 'Đang làm mới...');
 
       try {
-        await api(`/api/albums/${encodeURIComponent(albumId)}/refresh`, { method: 'POST' });
-        showToast('Đã làm mới album!', 'success');
-        window.location.reload();
+        const result = await api(`/api/albums/${encodeURIComponent(albumId)}/refresh`, { method: 'POST' });
+        if (result.complete) showToast('Đã làm mới album!', 'success');
+        else showToast('Đã cập nhật ảnh tìm thấy, nhưng không thể xác nhận danh sách Drive đầy đủ; ảnh cũ được giữ lại.', 'error');
+        await loadAlbum(false);
       } catch (err) {
         showToast(err.message, 'error');
+      } finally {
         btn.disabled = false;
         setIconLabel(btn, 'refresh', 'Làm mới');
       }

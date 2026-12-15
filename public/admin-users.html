@@ -410,7 +410,7 @@
         const expired = a.expires_at && new Date(a.expires_at) < new Date();
         html += `<article class="album-card">
           <a class="admin-album-cover" href="/album/${encodeURIComponent(a.id)}" target="_blank" rel="noopener" aria-label="Xem album ${safeTitle}">
-            ${a.cover_photo ? `<img src="${escapeAttribute(a.cover_photo)}" alt="" ${index < 3 ? '' : 'loading="lazy"'} decoding="async" onerror="this.hidden=true;this.nextElementSibling.hidden=false">` : ''}
+            ${a.photo_count > 0 ? `<img ${a.cover_photo ? `src="${escapeAttribute(a.cover_photo)}"` : `hidden data-missing-cover="${encodeURIComponent(a.id)}"`} alt="" ${index < 3 ? '' : 'loading="lazy"'} decoding="async" onerror="recoverAlbumCover(this, '${encodeURIComponent(a.id)}')">` : ''}
             <span class="admin-cover-placeholder" ${a.cover_photo ? 'hidden' : ''}>
               <svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#image"></use></svg>
               <span>${a.cover_photo ? 'Không tải được ảnh bìa' : 'Chưa có ảnh bìa'}</span>
@@ -457,6 +457,7 @@
 
       html += '</div>';
       content.innerHTML = html;
+      content.querySelectorAll('[data-missing-cover]').forEach(image => recoverAlbumCover(image, decodeURIComponent(image.dataset.missingCover)));
     }
 
     function albumGoToPage(page) {

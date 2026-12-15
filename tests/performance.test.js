@@ -29,6 +29,8 @@ test('album listing does not repeat cover queries for empty albums', async () =>
       },
     },
     '../services/driveService': {},
+    '../services/albumLock': require('../services/albumLock'),
+    '../services/albumAccess': require('../services/albumAccess'),
     '../middleware/auth': { optionalAuth: () => {}, requireAuth: () => {} },
   };
   const module = { exports: {} };
@@ -75,6 +77,8 @@ test('public album listing returns only safe display fields for active password-
       },
     },
     '../services/driveService': {},
+    '../services/albumLock': require('../services/albumLock'),
+    '../services/albumAccess': require('../services/albumAccess'),
     '../middleware/auth': { optionalAuth: () => {}, requireAuth: () => {} },
   };
   const module = { exports: {} };

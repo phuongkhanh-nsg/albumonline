@@ -19,10 +19,16 @@ function setup(reducedMotion = false) {
     setAttribute(name, value) { this[name] = value; },
     querySelector: () => icon,
   };
+  const featured = {
+    homeFeaturedAlbum: {},
+    homeFeaturedInitial: {},
+    homeFeaturedName: {},
+    homeFeaturedCount: {},
+  };
   const document = {
     hidden: false,
     addEventListener() {},
-    getElementById: id => id === 'homeSlideshowToggle' ? toggle : frames[id],
+    getElementById: id => id === 'homeSlideshowToggle' ? toggle : (featured[id] || frames[id]),
   };
   class Image {
     set src(value) {
@@ -42,7 +48,7 @@ function setup(reducedMotion = false) {
     setInterval: callback => { const id = ++nextTimer; timers.set(id, callback); return id; },
     clearInterval: id => timers.delete(id),
   });
-  return { ...module.exports, frames, toggle, timers, document };
+  return { ...module.exports, frames, toggle, timers, document, featured };
 }
 
 test('slideshow skips unavailable covers, rotates and can be paused', async () => {
@@ -71,6 +77,25 @@ test('slideshow skips unavailable covers, rotates and can be paused', async () =
   ui.document.hidden = false;
   tick();
   assert.equal(ui.frames.homePreviewMain.image.alt, 'First');
+});
+
+test('slideshow cycles through all ten photos and identifies the source album', async () => {
+  const ui = setup();
+  const photos = Array.from({ length: 10 }, (_, i) => ({
+    title: `Photo ${i}`, cover_photo: `good:${i}`, album_title: `Album ${i}`,
+    album_id: `album ${i}`, like_count: 10 - i,
+  }));
+  await ui.startHomeSlideshow(photos);
+  assert.equal(ui.featured.homeFeaturedName.textContent, 'Album 0');
+  assert.equal(ui.featured.homeFeaturedAlbum.href, '/album/album%200');
+  assert.equal(ui.featured.homeFeaturedInitial.textContent, 'A');
+  assert.match(ui.featured.homeFeaturedCount.textContent, /10 lượt thích/);
+  const tick = [...ui.timers.values()][0];
+  for (let i = 0; i < 9; i++) tick();
+  assert.equal(ui.frames.homePreviewMain.image.alt, 'Photo 9');
+  assert.equal(ui.featured.homeFeaturedName.textContent, 'Album 9');
+  tick();
+  assert.equal(ui.frames.homePreviewMain.image.alt, 'Photo 0');
 });
 
 test('reduced motion starts paused and one usable cover does not start a timer', async () => {

@@ -14,6 +14,16 @@ function showAdminMenuLink() {
       if (adminMenu) adminMenu.style.display = '';
       const adminSettings = document.getElementById('adminSettingsLink');
       if (adminSettings) adminSettings.style.display = '';
+      if (!document.getElementById('adminSupportLink')) {
+        const nav = document.getElementById('navbarLinks');
+        if (nav) {
+          const link = document.createElement('a');
+          link.id = 'adminSupportLink';
+          link.href = '/admin-support';
+          link.textContent = 'Góp ý & hỗ trợ';
+          nav.appendChild(link);
+        }
+      }
     }
   } catch {}
 }
@@ -22,6 +32,60 @@ document.addEventListener('DOMContentLoaded', showAdminMenuLink);
 
 function iconHtml(name) {
   return `<svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#${name}"></use></svg>`;
+}
+
+async function findAccessibleAlbumCover(photos) {
+  const urls = [];
+  for (const photo of photos.slice(0, 12)) {
+    if (photo.thumbnail_url) urls.push(photo.thumbnail_url);
+    if (photo.drive_file_id) urls.push(`https://drive.google.com/thumbnail?id=${encodeURIComponent(photo.drive_file_id)}&sz=w800`);
+  }
+  for (const url of new Set(urls)) {
+    const loaded = await new Promise(resolve => {
+      const image = new Image();
+      const timer = setTimeout(() => finish(false), 5000);
+      function finish(result) {
+        clearTimeout(timer);
+        image.onload = null;
+        image.onerror = null;
+        resolve(result);
+      }
+      image.onload = () => finish(true);
+      image.onerror = () => finish(false);
+      image.src = url;
+    });
+    if (loaded) return url;
+  }
+  return null;
+}
+
+async function recoverAlbumCover(image, albumId) {
+  image.onerror = null;
+  image.hidden = true;
+  const placeholder = image.nextElementSibling;
+  if (placeholder) {
+    placeholder.hidden = false;
+    const label = placeholder.querySelector('span');
+    if (label) label.textContent = 'Đang tìm ảnh bìa...';
+  }
+  try {
+    const photos = await api(`/api/albums/${encodeURIComponent(albumId)}/cover-candidates`);
+    const url = await findAccessibleAlbumCover(photos);
+    if (url) {
+      image.onerror = () => {
+        image.hidden = true;
+        if (placeholder) placeholder.hidden = false;
+      };
+      image.src = url;
+      image.hidden = false;
+      if (placeholder) placeholder.hidden = true;
+      return;
+    }
+  } catch (error) {
+    console.error('Không thể tìm ảnh bìa album:', error);
+  }
+  const label = placeholder?.querySelector('span');
+  if (label) label.textContent = 'Không tải được ảnh bìa từ Google Drive';
 }
 
 function setIconLabel(element, icon, label) {
@@ -247,18 +311,23 @@ async function refreshSelectionNotifications() {
   if (!list || !badge || !toggle || !getToken()) return;
   const request = ++notificationRequest;
   try {
-    const albums = await api('/api/albums/notifications');
+    const [albums, support] = await Promise.all([
+      api('/api/albums/notifications'),
+      document.getElementById('adminSupportLink') ? api('/api/support/admin/unread') : Promise.resolve({ count: 0 }),
+    ]);
     if (request !== notificationRequest) return;
-    const count = albums.reduce((total, album) => total + album.unread_count, 0);
+    const count = albums.reduce((total, album) => total + album.unread_count, 0) + support.count;
     badge.hidden = count === 0;
     badge.textContent = count > 99 ? '99+' : String(count);
-    toggle.setAttribute('aria-label', count ? `Thông báo, ${count} danh sách chưa đọc` : 'Thông báo');
-    list.innerHTML = albums.length ? albums.map(album => `
+    toggle.setAttribute('aria-label', count ? `Thông báo, ${count} mục chưa đọc` : 'Thông báo');
+    const selectionItems = albums.map(album => `
       <a href="/manage?submissions=${encodeURIComponent(album.id)}">
         <strong>${escapeHtmlUtil(album.title)}</strong>
         <span>${album.unread_count} danh sách ảnh mới</span>
       </a>
-    `).join('') : '<p>Chưa có thông báo mới.</p>';
+    `).join('');
+    const supportItem = support.count ? `<a href="/admin-support"><strong>Góp ý và hỗ trợ</strong><span>${support.count} tin nhắn mới</span></a>` : '';
+    list.innerHTML = selectionItems + supportItem || '<p>Chưa có thông báo mới.</p>';
   } catch (err) {
     if (request !== notificationRequest) return;
     badge.hidden = false;
@@ -304,6 +373,17 @@ function escapeHtml(text) {
 
 // Auto-update navbar on load
 document.addEventListener('DOMContentLoaded', updateNavbar);
+
+document.addEventListener('DOMContentLoaded', () => {
+  const stylesheet = document.createElement('link');
+  stylesheet.rel = 'stylesheet';
+  stylesheet.href = '/css/support.css';
+  document.head.appendChild(stylesheet);
+  const script = document.createElement('script');
+  script.src = '/js/support.js';
+  script.onerror = () => console.error('Không thể tải chức năng hỗ trợ');
+  document.body.appendChild(script);
+});
 
 // Scroll to Top Button — auto-inject on every page
 document.addEventListener('DOMContentLoaded', function () {

@@ -224,4 +224,16 @@ async function sendRegistrationAdminEmail({ username, email, displayName }) {
   });
 }
 
-module.exports = { getSmtpSettings, saveSmtpSettings, sendResetOTP, sendTestEmail, sendRegistrationUserEmail, sendRegistrationAdminEmail };
+async function sendSupportAdminEmail() {
+  const admins = await db.prepare("SELECT email FROM users WHERE role = 'admin' AND email IS NOT NULL AND email <> ''").all();
+  if (!admins.length) throw new Error('Không có email quản trị viên để nhận thông báo');
+  const { transporter, from } = await getMailer();
+  const result = await transporter.sendMail({
+    from, bcc: admins.map(admin => admin.email),
+    subject: 'Có tin nhắn hỗ trợ mới - Album Photo Studio',
+    text: 'Có tin nhắn hỗ trợ mới. Vui lòng đăng nhập vào trang quản trị để xem và trả lời.',
+  });
+  if (result.rejected && result.rejected.length) throw new Error('Một số email quản trị viên bị từ chối');
+}
+
+module.exports = { getSmtpSettings, saveSmtpSettings, sendResetOTP, sendTestEmail, sendRegistrationUserEmail, sendRegistrationAdminEmail, sendSupportAdminEmail };

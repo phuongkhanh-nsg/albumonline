@@ -157,7 +157,7 @@
   <script>
     let albumsData = [];
     let currentPage = 1;
-    const ALBUMS_PER_PAGE = 30;
+    const ALBUMS_PER_PAGE = 12;
     const SUBMISSION_PHOTOS_PER_PAGE = 24;
     let submissionsData = [];
     let submissionsAlbumId = '';
@@ -223,7 +223,7 @@
           return `
           <article class="album-card">
             <a class="album-card-cover" href="/album/${encodeURIComponent(album.id)}" aria-label="Xem album ${safeTitle}">
-              ${album.cover_photo ? `<img src="${safeCover}" alt="" ${start + pageIndex < 3 ? '' : 'loading="lazy"'} decoding="async" onerror="this.hidden=true;this.nextElementSibling.hidden=false">` : ''}
+              ${album.photo_count > 0 ? `<img ${album.cover_photo ? `src="${safeCover}"` : `hidden data-missing-cover="${encodeURIComponent(album.id)}"`} alt="" ${start + pageIndex < 3 ? '' : 'loading="lazy"'} decoding="async" onerror="recoverAlbumCover(this, '${encodeURIComponent(album.id)}')">` : ''}
               <span class="album-cover-placeholder" ${album.cover_photo ? 'hidden' : ''}>
                 <svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#image"></use></svg>
                 <span>${album.cover_photo ? 'Không tải được ảnh bìa' : 'Chưa có ảnh bìa'}</span>
@@ -272,6 +272,7 @@
       }
 
       container.innerHTML = html;
+      container.querySelectorAll('[data-missing-cover]').forEach(image => recoverAlbumCover(image, decodeURIComponent(image.dataset.missingCover)));
     }
 
     function removeAccents(str) {

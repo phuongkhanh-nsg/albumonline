@@ -283,6 +283,23 @@
 .home-note-top {
   top: 42px;
   left: -1%;
+  max-width: 80%;
+  text-decoration: none;
+}
+
+.home-note-top[hidden] {
+  display: none;
+}
+
+.home-note-top:hover {
+  text-decoration: none;
+  box-shadow: 0 14px 36px rgba(29, 78, 216, .22);
+}
+
+.home-note-top strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .home-note-avatar,

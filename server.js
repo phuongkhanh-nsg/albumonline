@@ -5,6 +5,7 @@ const { readFile } = require('fs/promises');
 const database = require('./db/database');
 
 const app = express();
+if (process.env.VERCEL) app.set('trust proxy', 1);
 const PORT = process.env.PORT || 3000;
 const albumHtmlPath = path.join(__dirname, 'public', 'album.html');
 let albumHtmlPromise;
@@ -25,9 +26,39 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(express.static(path.join(__dirname, 'public')));
 
+const rawAssetNames = new Set([
+  'browser.js', 'core.js', 'threads.js', 'errors.js', 'flashraw_bindgen.js',
+  'flashraw.wasm', 'flashraw_simd.wasm',
+]);
+const rawAssets = new Map();
+app.get('/api/raw-assets/:name', async (req, res) => {
+  const name = req.params.name;
+  if (!rawAssetNames.has(name)) return res.status(404).json({ error: 'Không tìm thấy tài nguyên RAW' });
+  try {
+    if (!rawAssets.has(name)) {
+      const location = path.join(path.dirname(require.resolve('flashraw/package.json')), 'dist', name);
+      const data = await readFile(location);
+      rawAssets.set(name, name.endsWith('.wasm') ? require('zlib').gzipSync(data) : data);
+    }
+    res.set('Cache-Control', 'public, max-age=86400');
+    if (name.endsWith('.wasm')) {
+      res.set('Content-Encoding', 'gzip');
+      res.type('application/wasm');
+    } else {
+      res.type('application/javascript');
+    }
+    res.send(rawAssets.get(name));
+  } catch (error) {
+    console.error('RAW decoder asset error:', error);
+    res.status(500).json({ error: 'Không thể tải bộ giải mã RAW' });
+  }
+});
+
 // API Routes
 app.use('/api/auth', require('./routes/auth'));
 app.use('/api/albums', require('./routes/albums'));
+app.use('/api/support', require('./routes/support'));
+app.use('/api/maintenance', require('./routes/maintenance'));
 
 // Page routes - Album with dynamic OG tags
 app.get('/album/:id', async (req, res) => {
@@ -75,6 +106,10 @@ app.get('/create', (req, res) => {
 
 app.get('/manage', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'manage.html'));
+});
+
+app.get('/admin-support', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'admin-support.html'));
 });
 
 app.get('/login', (req, res) => {

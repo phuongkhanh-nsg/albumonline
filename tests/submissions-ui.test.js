@@ -13,6 +13,7 @@ test('submitted photos paginate independently of customers and export the comple
       style: {}, hidden: true, classList: { add() {}, remove() {}, contains() { return false; } },
       addEventListener() {}, querySelector: () => ({ focus() {} }),
     });
+
     return elements.get(id);
   };
   let exported;
@@ -55,4 +56,44 @@ test('submitted photos paginate independently of customers and export the comple
   assert.match(content, /Khách 2 \/ 2/);
   assert.match(content, /Trang 1 \/ 1/);
   assert.match(content, /last\.jpg/);
+});
+
+test('management paginates twelve albums and resets the page when filtering', () => {
+  const html = fs.readFileSync(path.join(__dirname, '../public/manage.html'), 'utf8');
+  const scripts = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)];
+  const elements = new Map();
+  const element = id => {
+    if (!elements.has(id)) elements.set(id, {
+      style: {}, value: id === 'filterStatus' ? 'all' : '',
+      querySelectorAll: () => [], addEventListener() {},
+    });
+    return elements.get(id);
+  };
+  const context = {
+    document: { getElementById: element, addEventListener() {} },
+    isLoggedIn: () => false,
+    escapeHtml: String,
+    formatDate: String,
+    window: { scrollTo() {} },
+    fixture: Array.from({ length: 25 }, (_, i) => ({
+      id: `id${i}`, title: i < 13 ? `Cưới ${i}` : `Khác ${i}`,
+      photo_count: 0, view_count: 0, created_at: '2026-01-01',
+    })),
+  };
+  vm.createContext(context);
+  vm.runInContext(scripts.at(-1)[1], context);
+  vm.runInContext('albumsData = fixture', context);
+  context.renderAlbums();
+  const count = () => (element('albumsList').innerHTML.match(/<article class="album-card">/g) || []).length;
+  assert.equal(count(), 12);
+  context.goToPage(2);
+  assert.equal(count(), 12);
+  context.goToPage(3);
+  assert.equal(count(), 1);
+  element('albumSearch').value = 'cuoi';
+  context.filterAlbums();
+  assert.equal(count(), 12);
+  assert.equal(element('albumResultCount').textContent, '(13)');
+  context.goToPage(2);
+  assert.equal(count(), 1);
 });

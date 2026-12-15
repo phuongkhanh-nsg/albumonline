@@ -90,6 +90,54 @@ async function initPg() {
       PRIMARY KEY (album_id, client_id)
     )
   `);
+  await p.query(`
+    CREATE TABLE IF NOT EXISTS photo_likes (
+      album_id TEXT NOT NULL REFERENCES albums(id) ON DELETE CASCADE,
+      photo_id TEXT NOT NULL REFERENCES photos(id) ON DELETE CASCADE,
+      client_id TEXT NOT NULL,
+      PRIMARY KEY (album_id, photo_id, client_id)
+    )
+  `);
+  await p.query('CREATE INDEX IF NOT EXISTS photo_likes_photo_id_idx ON photo_likes(photo_id)');
+  await p.query(`
+    CREATE TABLE IF NOT EXISTS album_refresh_locks (
+      album_id TEXT PRIMARY KEY REFERENCES albums(id) ON DELETE CASCADE,
+      token TEXT NOT NULL, expires_at TEXT NOT NULL
+    )
+  `);
+  await p.query(`
+    CREATE TABLE IF NOT EXISTS album_empty_checks (
+      album_id TEXT PRIMARY KEY REFERENCES albums(id) ON DELETE CASCADE,
+      folder_id TEXT NOT NULL, empty_since TEXT, last_checked TEXT NOT NULL, photo_snapshot TEXT
+    )
+  `);
+  await p.query(`
+    CREATE TABLE IF NOT EXISTS support_conversations (
+      id TEXT PRIMARY KEY, token_hash TEXT NOT NULL, visitor_name TEXT NOT NULL DEFAULT '',
+      contact TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL
+    )
+  `);
+  await p.query(`
+    CREATE TABLE IF NOT EXISTS support_messages (
+      id SERIAL PRIMARY KEY, request_id TEXT NOT NULL UNIQUE,
+      conversation_id TEXT NOT NULL REFERENCES support_conversations(id) ON DELETE CASCADE,
+      sender TEXT NOT NULL, body TEXT NOT NULL, created_at TEXT NOT NULL,
+      email_status TEXT NOT NULL DEFAULT ''
+    )
+  `);
+  await p.query('CREATE INDEX IF NOT EXISTS support_messages_conversation_idx ON support_messages(conversation_id, id)');
+  await p.query(`
+    CREATE TABLE IF NOT EXISTS support_admin_reads (
+      conversation_id TEXT NOT NULL REFERENCES support_conversations(id) ON DELETE CASCADE,
+      admin_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      last_message_id INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (conversation_id, admin_id)
+    )
+  `);
+  await p.query(`
+    CREATE TABLE IF NOT EXISTS support_rate_limits (
+      key TEXT NOT NULL, minute INTEGER NOT NULL, count INTEGER NOT NULL, PRIMARY KEY (key, minute)
+    )
+  `);
   await p.query('ALTER TABLE selection_submissions ADD COLUMN IF NOT EXISTS read_at TIMESTAMP');
   await p.query('ALTER TABLE selection_submissions ADD COLUMN IF NOT EXISTS revision INTEGER NOT NULL DEFAULT 1');
   await p.query(`

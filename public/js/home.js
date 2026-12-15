@@ -59,6 +59,12 @@ function setHomePreview(frameId, album) {
   });
   image.hidden = false;
   placeholder.hidden = true;
+  if (typeof image.animate === 'function' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    image.animate(
+      [{ opacity: 0, transform: 'scale(1.06)' }, { opacity: 1, transform: 'scale(1)' }],
+      { duration: 850, easing: 'cubic-bezier(.22, 1, .36, 1)' },
+    );
+  }
 }
 
 async function startHomeSlideshow(albums) {
@@ -74,6 +80,20 @@ async function startHomeSlideshow(albums) {
     setHomePreview('homePreviewMain', covers[current]);
     setHomePreview('homePreviewBackOne', covers.length > 1 ? covers[(current + 1) % covers.length] : undefined);
     setHomePreview('homePreviewBackTwo', covers.length > 2 ? covers[(current + 2) % covers.length] : undefined);
+    const name = document.getElementById('homeFeaturedName');
+    const count = document.getElementById('homeFeaturedCount');
+    const link = document.getElementById('homeFeaturedAlbum');
+    const initial = document.getElementById('homeFeaturedInitial');
+    const photo = covers[current];
+    if (name) name.textContent = photo?.album_title || '';
+    if (count) count.textContent = covers[current]
+      ? `Album ảnh · ${covers[current].like_count || 0} lượt thích`
+      : 'Ảnh nổi bật';
+    if (initial) initial.textContent = Array.from(photo?.album_title?.trim() || 'A')[0].toLocaleUpperCase('vi');
+    if (link) {
+      link.hidden = !photo?.album_id;
+      if (photo?.album_id) link.href = `/album/${encodeURIComponent(photo.album_id)}`;
+    }
   };
   render();
   if (covers.length < 2) return;
@@ -114,15 +134,36 @@ function createHomeAlbumCard(album, index) {
   unavailable.textContent = 'Không tải được ảnh bìa từ Google Drive';
   unavailable.hidden = Boolean(album.cover_photo);
 
-  if (album.cover_photo) {
+  if (album.cover_photo || Number(album.photo_count) > 0) {
     const image = document.createElement('img');
     image.alt = '';
     image.loading = index < 2 ? 'eager' : 'lazy';
     image.decoding = 'async';
-    loadHomeImage(image, album, () => {
-      image.remove();
+    const recover = async () => {
+      image.hidden = true;
       unavailable.hidden = false;
-    });
+      unavailable.textContent = 'Đang tìm ảnh bìa...';
+      try {
+        const photos = await api(`/api/albums/${encodeURIComponent(album.id)}/cover-candidates`);
+        const url = await findAccessibleAlbumCover(photos);
+        if (url) {
+          image.onerror = () => {
+            image.hidden = true;
+            unavailable.hidden = false;
+            unavailable.textContent = 'Không tải được ảnh bìa từ Google Drive';
+          };
+          image.src = url;
+          image.hidden = false;
+          unavailable.hidden = true;
+          return;
+        }
+      } catch (error) {
+        console.error('Không thể tìm ảnh bìa album:', error);
+      }
+      unavailable.textContent = 'Không tải được ảnh bìa từ Google Drive';
+    };
+    if (album.cover_photo) loadHomeImage(image, album, recover);
+    else recover();
     card.append(image);
   }
 
@@ -155,9 +196,6 @@ function createHomeAlbumCard(album, index) {
 async function loadLatestAlbums() {
   const grid = document.getElementById('latestAlbumsGrid');
   if (!grid) return;
-  ++homeSlideshowGeneration;
-  clearInterval(homeSlideshowTimer);
-  document.getElementById('homeSlideshowToggle').hidden = true;
   grid.replaceChildren();
   const loading = document.createElement('p');
   loading.className = 'home-albums-state';
@@ -172,11 +210,6 @@ async function loadLatestAlbums() {
     if (!Array.isArray(albums)) throw new Error('Dữ liệu album không hợp lệ');
 
     grid.replaceChildren();
-    setHomePreview('homePreviewMain', albums[0]);
-    setHomePreview('homePreviewBackOne', albums[1]);
-    setHomePreview('homePreviewBackTwo', albums[2]);
-    startHomeSlideshow(albums.slice(0, 5));
-
     if (albums.length === 0) {
       const empty = document.createElement('p');
       empty.className = 'home-albums-state';
@@ -203,4 +236,22 @@ async function loadLatestAlbums() {
   }
 }
 
+async function loadFeaturedPhotos() {
+  try {
+    const response = await fetch('/api/albums/featured-photos');
+    if (!response.ok) throw new Error(`Tải ảnh nổi bật thất bại (${response.status})`);
+    const photos = await response.json();
+    if (!Array.isArray(photos)) throw new Error('Dữ liệu ảnh nổi bật không hợp lệ');
+    setHomePreview('homePreviewMain', photos[0]);
+    setHomePreview('homePreviewBackOne', photos[1]);
+    setHomePreview('homePreviewBackTwo', photos[2]);
+    await startHomeSlideshow(photos);
+  } catch (error) {
+    console.error('Không thể tải ảnh nổi bật:', error);
+    const count = document.getElementById('homeFeaturedCount');
+    if (count) count.textContent = 'Không thể tải ảnh nổi bật';
+  }
+}
+
 document.addEventListener('DOMContentLoaded', loadLatestAlbums);
+document.addEventListener('DOMContentLoaded', loadFeaturedPhotos);

@@ -9,10 +9,17 @@
 - 🔗 Tạo album từ link Google Drive folder
 - 🌐 Trang chủ giới thiệu tối đa 5 album không có mật khẩu và chưa hết hạn, mới tạo gần đây nhất; ảnh giới thiệu tự chuyển giữa các ảnh bìa truy cập được. Đặt mật khẩu nếu không muốn album xuất hiện tại đây; ảnh bìa cần có quyền xem công khai trên Google Drive
 - 🖼️ Gallery responsive với các chế độ lưới, ảnh lớn, tự nhiên và trình chiếu; lightbox hỗ trợ bàn phím và vuốt
+- 📄 Phân trang 60 ảnh ở các chế độ lưới; trình chiếu và lightbox vẫn duyệt toàn bộ album
+- 🔄 Khi mở album, ứng dụng tự tìm ảnh mới trên Drive; nếu không thể kiểm tra, ảnh đã lưu vẫn được giữ lại và có thông báo
+- 📄 Trang quản lý hiển thị 12 album mỗi trang
+- 💙 Thả tim và bỏ tim độc lập với chọn ảnh; mỗi trình duyệt có một lượt thích cho mỗi ảnh
+- 🌟 Ảnh giới thiệu trang chủ lấy tối đa 10 ảnh từ album công khai, còn hạn, theo số lượt thích; ảnh chưa có tim được bổ sung theo thứ tự album mới
 - ⚡ Trình chiếu cập nhật ảnh hiện tại thay vì dựng lại toàn bộ, tự tạm dừng khi tab bị ẩn
 - ✅ Chế độ lọc/chọn ảnh cho khách hàng
 - 📩 Khách gửi danh sách ảnh đã chọn; chủ album xem từng danh sách và mở ảnh gốc trên Google Drive trong trang quản lý
 - 📥 Tải ảnh đã chọn dưới dạng ZIP
+- 📷 Xem RAW CR3, CR2, NEF, ARW và DNG bằng cách giải mã ảnh gốc tối đa 200 MB khi album cho phép tải; nếu không, ứng dụng chỉ dùng ảnh xem trước của Drive. Một số biến thể RAW có thể không được hỗ trợ
+- 💬 Bong bóng góp ý và hỗ trợ: quản trị viên nhận thông báo trong ứng dụng và email, xem và trả lời hội thoại trong trang hỗ trợ
 - 🔒 Bảo mật album bằng mật khẩu
 - ⏰ Cài đặt thời hạn album
 - 📱 Tương thích mọi thiết bị
@@ -37,7 +44,13 @@ Toàn bộ giao diện dùng Be Vietnam Pro từ Google Fonts; khi không tải 
 
 Mỗi trình duyệt lưu lựa chọn riêng trên thiết bị. Khách nhập tên và bấm **Gửi ảnh đã chọn**; nếu thay đổi lựa chọn, cần gửi lại. Chủ album đăng nhập, vào **Quản lý → Ảnh khách chọn** để duyệt từng khách và xem ảnh theo trang, xuất tên ảnh ra file TXT hoặc tải ảnh gốc của từng khách thành ZIP. Ảnh xem trước cần quyền truy cập Google Drive tương ứng; tải ZIP cần các file có thể tải công khai từ Drive. Nếu Drive từ chối hoặc yêu cầu xác nhận tải file lớn, thao tác tải ZIP sẽ báo lỗi. Xóa dữ liệu trình duyệt sẽ tạo danh tính lựa chọn mới.
 
+Lượt tim được đếm theo danh tính lưu trong trình duyệt, không phải tài khoản đã xác thực; xóa dữ liệu trình duyệt hoặc dùng thiết bị khác sẽ tạo danh tính mới. Ảnh trong album có mật khẩu hoặc hết hạn không xuất hiện trong phần ảnh nổi bật. Các ảnh Drive không cho phép truy cập hoặc không tạo được ảnh xem trước có thể không hiển thị.
+
 Chuông thông báo trong ứng dụng hiển thị các danh sách chưa đọc theo album và cập nhật khoảng mỗi phút khi trang đang mở. Mở mục ảnh khách chọn sẽ đánh dấu các danh sách của album là đã đọc; khi khách gửi lại, thông báo mới sẽ xuất hiện.
+
+Khách lưu quyền truy cập hội thoại hỗ trợ trên trình duyệt; xóa dữ liệu trình duyệt sẽ mất quyền xem hội thoại cũ. Email hỗ trợ cần SMTP được cấu hình trong trang quản trị và tài khoản quản trị có email. Tin nhắn vẫn được lưu nếu gửi email lỗi; quản trị viên có thể thử gửi lại.
+
+Vercel kiểm tra album hằng ngày. Một album chỉ được xóa khỏi ứng dụng sau ít nhất 15 ngày liên tục xác minh thư mục Drive trống; file trên Drive không bị xóa. Thời gian bắt đầu từ lần kiểm tra thành công đầu tiên, không tính hồi tố. Nếu Drive không truy cập được, có file bất kỳ, lần kiểm tra bị gián đoạn quá 36 giờ hoặc danh sách ảnh đã lưu thay đổi, thời gian được tính lại. Album vẫn còn ảnh đã lưu, lượt chọn, lượt thích hoặc danh sách khách gửi được giữ lại để tránh mất dữ liệu; cần làm mới thủ công để xác nhận và loại bỏ ảnh cũ khỏi danh sách. Những thay đổi xuất hiện và biến mất giữa các lần kiểm tra có thể không được phát hiện.
 
 ## Cài đặt Local
 
@@ -63,6 +76,7 @@ Kiểm tra hồi quy hiệu năng phía server: `node --test tests/performance.t
 | `GOOGLE_CLIENT_ID` | Google OAuth Client ID |
 | `GOOGLE_CLIENT_SECRET` | Google OAuth Client Secret |
 | `GOOGLE_CALLBACK_URL` | Google OAuth callback URL |
+| `CRON_SECRET` | Secret bảo vệ tác vụ kiểm tra album trống của Vercel Cron; nếu thiếu, tác vụ không chạy |
 
 ## Cấu trúc dự án
 
@@ -114,6 +128,8 @@ albumonline/
 2. Import project trên [Vercel](https://vercel.com)
 3. Cấu hình biến môi trường
 4. Deploy tự động
+
+Vercel Cron gọi `/api/maintenance/empty-albums` lúc 02:00 UTC mỗi ngày và gửi `CRON_SECRET` qua header Authorization. Các môi trường khác cần tự cấu hình lịch gọi endpoint với cùng secret; không có lịch tự chạy mặc định.
 
 ### Render
 1. Push code lên GitHub
