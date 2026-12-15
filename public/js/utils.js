@@ -21,6 +21,10 @@ function showAdminMenuLink() {
           link.id = 'adminSupportLink';
           link.href = '/admin-support';
           link.textContent = 'Góp ý & hỗ trợ';
+          if (window.location.pathname === '/admin-support') {
+            link.classList.add('active');
+            link.setAttribute('aria-current', 'page');
+          }
           nav.appendChild(link);
         }
       }

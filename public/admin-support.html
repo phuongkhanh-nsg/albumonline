@@ -4,15 +4,18 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Góp ý & hỗ trợ - Album Photo Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/css/style.css">
   <link rel="stylesheet" href="/css/ui.css">
   <link rel="stylesheet" href="/css/support.css">
   <link rel="icon" href="/css/favicon.svg" type="image/svg+xml">
 </head>
-<body>
+<body class="support-admin-page">
   <nav class="navbar">
-    <a class="navbar-brand" href="/">Album Photo Studio</a>
-    <button class="navbar-toggle" aria-label="Mở menu" onclick="toggleNavbarMenu()">☰</button>
+    <a class="navbar-brand" href="/"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#image"></use></svg><span>Album Photo Studio</span></a>
+    <button class="navbar-toggle" aria-label="Mở menu" onclick="toggleNavbarMenu()"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#menu"></use></svg></button>
     <div class="navbar-overlay" id="navbarOverlay" onclick="closeNavbarMenu()"></div>
     <div class="navbar-links" id="navbarLinks">
       <a href="/">Trang chủ</a><a href="/manage">Quản lý album</a>
@@ -21,19 +24,46 @@
     </div>
   </nav>
   <main class="container support-admin">
-    <h1>Góp ý & hỗ trợ</h1>
-    <p>Danh sách hội thoại của khách hàng và người dùng.</p>
+    <header class="support-admin-header">
+      <div>
+        <p class="support-admin-kicker">TRUNG TÂM HỖ TRỢ</p>
+        <h1>Góp ý & hỗ trợ</h1>
+        <p>Theo dõi và phản hồi các tin nhắn từ khách hàng và người dùng.</p>
+      </div>
+      <div class="support-admin-header-icon" aria-hidden="true"><svg class="ui-icon"><use href="/css/icons.svg#mail"></use></svg></div>
+    </header>
     <p id="adminSupportStatus" role="status"></p>
     <div class="support-admin-layout">
-      <div id="supportConversations" class="support-conversations" aria-label="Danh sách hội thoại"></div>
+      <aside class="support-conversations" aria-label="Danh sách hội thoại">
+        <div class="support-list-header">
+          <div>
+            <h2>Hội thoại</h2>
+            <p>Tin nhắn từ khách hàng</p>
+          </div>
+          <span id="supportConversationCount" class="support-list-count" aria-label="Số hội thoại">–</span>
+        </div>
+        <div id="supportConversations" class="support-conversation-list" aria-live="polite">
+          <p class="support-list-loading">Đang tải hội thoại...</p>
+        </div>
+      </aside>
       <section class="support-admin-thread" aria-label="Nội dung hội thoại">
-        <h2 id="supportThreadTitle">Chọn một hội thoại</h2>
-        <p id="supportThreadContact"></p>
-        <div id="supportThreadMessages" class="support-messages" aria-live="polite"></div>
+        <header class="support-thread-header">
+          <div class="support-thread-avatar" aria-hidden="true"><svg class="ui-icon"><use href="/css/icons.svg#user"></use></svg></div>
+          <div>
+            <h2 id="supportThreadTitle">Nội dung hội thoại</h2>
+            <p id="supportThreadContact">Chọn một hội thoại để bắt đầu</p>
+          </div>
+        </header>
+        <div id="supportThreadEmpty" class="support-thread-empty">
+          <span class="support-empty-icon" aria-hidden="true"><svg class="ui-icon"><use href="/css/icons.svg#mail"></use></svg></span>
+          <h3>Chưa chọn hội thoại</h3>
+          <p>Chọn một hội thoại trong danh sách để xem tin nhắn và trả lời khách hàng.</p>
+        </div>
+        <div id="supportThreadMessages" class="support-messages" aria-live="polite" hidden></div>
         <form id="supportReplyForm" hidden>
           <label for="supportReply">Trả lời</label>
-          <textarea id="supportReply" maxlength="2000" rows="3" required></textarea>
-          <button type="submit">Gửi trả lời</button>
+          <textarea id="supportReply" maxlength="2000" rows="3" placeholder="Nhập nội dung trả lời..." required></textarea>
+          <button type="submit"><svg class="ui-icon" aria-hidden="true"><use href="/css/icons.svg#send"></use></svg> Gửi trả lời</button>
         </form>
       </section>
     </div>

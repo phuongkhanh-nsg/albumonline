@@ -98,3 +98,55 @@ test('support stores messages when email fails and allows admins to retry', asyn
   assert.equal(retry.data.emailStatus, 'sent');
   assert.equal(x.db.prepare('SELECT email_status FROM support_messages').get().email_status, 'sent');
 });
+
+test('support admin renders empty and selected conversations and keeps reply controls usable', async () => {
+  function element() {
+    return {
+      children: [], hidden: false, textContent: '', value: '', listeners: {},
+      replaceChildren() { this.children = []; this.textContent = ''; },
+      appendChild(child) { this.children.push(child); },
+      append(...children) { this.children.push(...children); },
+      setAttribute() {},
+      addEventListener(name, callback) { this.listeners[name] = callback; },
+      querySelector() { return element(); },
+    };
+  }
+  const nodes = new Map();
+  const get = id => {
+    if (!nodes.has(id)) nodes.set(id, element());
+    return nodes.get(id);
+  };
+  let conversations = [];
+  const context = {
+    document: { getElementById: get, createElement: element, hidden: false },
+    getToken: () => 'token',
+    refreshSelectionNotifications: async () => {},
+    setInterval() {}, crypto: require('node:crypto').webcrypto, Uint8Array, console,
+    api: async url => {
+      if (url.endsWith('/read')) return {};
+      if (url.endsWith('/messages')) return {
+        conversation: { visitor_name: 'Lan', contact: 'email' },
+        messages: [{ id: 1, sender: 'visitor', body: 'Xin chào', email_status: 'sent' }],
+      };
+      return conversations;
+    },
+  };
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../public/js/support-admin.js'), 'utf8'), context);
+  const settle = () => new Promise(resolve => setImmediate(resolve));
+  await settle();
+  assert.equal(get('supportConversationCount').textContent, 0);
+  assert.equal(get('supportConversations').children[0].className, 'support-list-empty');
+
+  conversations = [{ id: 'a', visitor_name: 'Lan', unread_count: 1 }];
+  const contextWithConversation = { ...context, document: { ...context.document } };
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../public/js/support-admin.js'), 'utf8'), contextWithConversation);
+  await settle();
+  const button = get('supportConversations').children[0];
+  button.listeners.click();
+  await settle();
+  assert.equal(get('supportThreadTitle').textContent, 'Lan');
+  assert.equal(get('supportThreadEmpty').hidden, true);
+  assert.equal(get('supportThreadMessages').hidden, false);
+  assert.equal(get('supportThreadMessages').children[0].children[0].textContent, 'Xin chào');
+  assert.equal(get('supportReplyForm').hidden, false);
+});

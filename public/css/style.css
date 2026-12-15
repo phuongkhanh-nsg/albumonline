@@ -1299,8 +1299,8 @@ select.form-control {
 /* Scroll to Top Button */
 .scroll-to-top {
   position: fixed;
-  bottom: 30px;
-  right: 30px;
+  bottom: calc(82px + env(safe-area-inset-bottom, 0px) + var(--floating-bottom-offset, 0px));
+  right: 18px;
   width: 48px;
   height: 48px;
   border-radius: 50%;
@@ -1332,8 +1332,15 @@ select.form-control {
   transform: translateY(-3px);
 }
 
+body:has(.selection-bar.visible) {
+  --floating-bottom-offset: 100px;
+}
+
 /* Responsive */
 @media (max-width: 768px) {
+  body:has(.selection-bar.visible) {
+    --floating-bottom-offset: 150px;
+  }
   .hero h1 {
     font-size: 2rem;
   }
