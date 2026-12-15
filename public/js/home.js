@@ -8,6 +8,9 @@ function createHomeIcon(name) {
   return svg;
 }
 
+let homeSlideshowTimer;
+let homeSlideshowGeneration = 0;
+
 function loadHomeImage(image, album, onFailure) {
   let fallback = album.cover_fallback;
   image.onerror = () => {
@@ -19,6 +22,22 @@ function loadHomeImage(image, album, onFailure) {
     }
   };
   image.src = album.cover_photo;
+}
+
+function canLoadHomeCover(album) {
+  if (!album.cover_photo) return Promise.resolve(false);
+  return new Promise(resolve => {
+    const image = new Image();
+    const timeout = setTimeout(() => finish(false), 8000);
+    function finish(loaded) {
+      clearTimeout(timeout);
+      image.onload = null;
+      image.onerror = null;
+      resolve(loaded);
+    }
+    image.onload = () => finish(true);
+    loadHomeImage(image, album, () => finish(false));
+  });
 }
 
 function setHomePreview(frameId, album) {
@@ -42,6 +61,41 @@ function setHomePreview(frameId, album) {
   placeholder.hidden = true;
 }
 
+async function startHomeSlideshow(albums) {
+  const generation = ++homeSlideshowGeneration;
+  clearInterval(homeSlideshowTimer);
+  const toggle = document.getElementById('homeSlideshowToggle');
+  toggle.hidden = true;
+  const availability = await Promise.all(albums.map(canLoadHomeCover));
+  if (generation !== homeSlideshowGeneration) return;
+  const covers = albums.filter((album, index) => availability[index]);
+  let current = 0;
+  const render = () => {
+    setHomePreview('homePreviewMain', covers[current]);
+    setHomePreview('homePreviewBackOne', covers.length > 1 ? covers[(current + 1) % covers.length] : undefined);
+    setHomePreview('homePreviewBackTwo', covers.length > 2 ? covers[(current + 2) % covers.length] : undefined);
+  };
+  render();
+  if (covers.length < 2) return;
+
+  let playing = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const updateToggle = () => {
+    toggle.setAttribute('aria-label', playing ? 'Tạm dừng chuyển ảnh' : 'Bắt đầu chuyển ảnh');
+    toggle.querySelector('use').setAttribute('href', `/css/icons.svg#${playing ? 'pause' : 'play'}`);
+  };
+  toggle.onclick = () => {
+    playing = !playing;
+    updateToggle();
+  };
+  updateToggle();
+  toggle.hidden = false;
+  homeSlideshowTimer = setInterval(() => {
+    if (!playing || document.hidden) return;
+    current = (current + 1) % covers.length;
+    render();
+  }, 5000);
+}
+
 function formatHomeAlbumDate(value) {
   if (!value) return '';
   const date = new Date(value);
@@ -55,12 +109,20 @@ function createHomeAlbumCard(album, index) {
   card.href = `/album/${encodeURIComponent(album.id)}`;
   card.setAttribute('aria-label', `Xem album ${album.title || 'Album'}`);
 
+  const unavailable = document.createElement('p');
+  unavailable.className = 'home-cover-unavailable';
+  unavailable.textContent = 'Không tải được ảnh bìa từ Google Drive';
+  unavailable.hidden = Boolean(album.cover_photo);
+
   if (album.cover_photo) {
     const image = document.createElement('img');
     image.alt = '';
     image.loading = index < 2 ? 'eager' : 'lazy';
     image.decoding = 'async';
-    loadHomeImage(image, album, () => image.remove());
+    loadHomeImage(image, album, () => {
+      image.remove();
+      unavailable.hidden = false;
+    });
     card.append(image);
   }
 
@@ -85,7 +147,7 @@ function createHomeAlbumCard(album, index) {
     meta.append(dateLabel);
   }
 
-  copy.append(kicker, title, meta);
+  copy.append(kicker, title, meta, unavailable);
   card.append(copy);
   return card;
 }
@@ -93,6 +155,9 @@ function createHomeAlbumCard(album, index) {
 async function loadLatestAlbums() {
   const grid = document.getElementById('latestAlbumsGrid');
   if (!grid) return;
+  ++homeSlideshowGeneration;
+  clearInterval(homeSlideshowTimer);
+  document.getElementById('homeSlideshowToggle').hidden = true;
   grid.replaceChildren();
   const loading = document.createElement('p');
   loading.className = 'home-albums-state';
@@ -110,6 +175,7 @@ async function loadLatestAlbums() {
     setHomePreview('homePreviewMain', albums[0]);
     setHomePreview('homePreviewBackOne', albums[1]);
     setHomePreview('homePreviewBackTwo', albums[2]);
+    startHomeSlideshow(albums.slice(0, 5));
 
     if (albums.length === 0) {
       const empty = document.createElement('p');
