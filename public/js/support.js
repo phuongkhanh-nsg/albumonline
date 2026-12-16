@@ -11,7 +11,7 @@
     </button>
     <section class="support-panel" id="supportPanel" aria-label="Góp ý và hỗ trợ" hidden>
       <header><strong>Góp ý & hỗ trợ</strong><button class="support-close" type="button" aria-label="Đóng">×</button></header>
-      <p class="support-description">Tin đầu tiên sẽ thông báo cho superadmin; phản hồi của quản trị viên được gửi đến email của bạn. Khi hoàn tất, bạn có thể nhận bản tổng hợp qua email hoặc kết thúc mà không gửi email.</p>
+      <p class="support-description">Vui lòng để lại thông tin cần hỗ trợ hoặc góp ý, đội ngủ Quản trị viên của chúng tôi sẽ trả lời cho bạn ngay. Bạn có thể sẽ nhận được email phản hồi khi QTV trả lời.</p>
       <div class="support-messages" aria-live="polite"></div>
       <form class="support-form">
         <div class="support-contact">
